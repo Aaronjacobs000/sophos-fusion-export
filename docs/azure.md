@@ -110,7 +110,7 @@ New-MgSitePermission -SiteId $site.Id -BodyParameter @{ roles = @("write"); gran
 
 ### 4. Run the first load
 
-Start the backfill job once. It reads every case, 90 days of detections and 30 days of AI Defense activity. For a tenant with 95,000 detections and 22,000 AI Defense activities, that took 8 minutes and 279 Sophos API calls. Start it at least 15 minutes away from a scheduled run time (00:17, 06:17, 12:17 and 18:17 UTC by default), because two runs writing the same folder at once can lose the backfill's older detections.
+Start the backfill job once. It reads every case, 90 days of detections and 30 days of AI Defense activity, and on a tenant with Sophos ITDR, 90 days of the identity risk score plus today's identities, findings, checks and breaches. For a tenant with 95,000 detections and 22,000 AI Defense activities, that took 8 minutes and 279 Sophos API calls. Start it at least 15 minutes away from a scheduled run time (00:17, 06:17, 12:17 and 18:17 UTC by default), because two runs writing the same folder at once can lose the backfill's older detections.
 
 ```sh
 az containerapp job start --resource-group fusion-export --name fusion-export-backfill
