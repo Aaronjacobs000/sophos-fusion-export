@@ -1,0 +1,178 @@
+{
+  "data": {
+    "identities": {
+      "total": 4,
+      "identities": [
+        {
+          "externalId": "1e000000-0000-4000-8000-000000000001",
+          "provider": {
+            "id": "1d000000-0000-4000-8000-000000000001",
+            "type": "ENTRA"
+          },
+          "displayName": "Alex Example",
+          "userNames": [
+            "alex@example.com",
+            "alex@example.onmicrosoft.com"
+          ],
+          "emails": [
+            "alex@example.com"
+          ],
+          "title": "Chief Example Officer",
+          "department": "Executive",
+          "status": "ACTIVE",
+          "employeeType": null,
+          "isAdmin": true,
+          "isGuest": false,
+          "hasMfa": true,
+          "hasPasswordlessMfa": true,
+          "primaryMfaMethod": "Fido2",
+          "mfaMethods": [
+            "passKeyDeviceBoundAuthenticator",
+            "microsoftAuthenticatorPush"
+          ],
+          "isCompromised": true,
+          "isVip": true,
+          "isCloudOnly": false,
+          "isAgent": false,
+          "riskScore": 0.2734567890123456,
+          "riskScoreSeverity": "LOW",
+          "icon": "ADMIN",
+          "tags": [
+            "VIP",
+            "MFA_USER",
+            "COMPROMISED",
+            "HYBRID",
+            "HUMAN"
+          ],
+          "country": "Ireland",
+          "usageLocation": "IE",
+          "onPremiseDomainName": "example.com",
+          "createdAt": "2026-03-02T02:00:00Z",
+          "lastActiveAt": "2026-11-19T08:00:00Z",
+          "lastPasswordChangeAt": "2026-04-01T09:00:00Z"
+        },
+        {
+          "externalId": "1e000000-0000-4000-8000-000000000002",
+          "provider": {
+            "id": "1d000000-0000-4000-8000-000000000001",
+            "type": "ENTRA"
+          },
+          "displayName": "Sam Partner (Guest)",
+          "userNames": [
+            "sam_partner.example#EXT#@example.onmicrosoft.com"
+          ],
+          "emails": [
+            "sam@partner.example"
+          ],
+          "title": null,
+          "department": null,
+          "status": "ACTIVE",
+          "employeeType": null,
+          "isAdmin": false,
+          "isGuest": true,
+          "hasMfa": false,
+          "hasPasswordlessMfa": false,
+          "primaryMfaMethod": "",
+          "mfaMethods": [],
+          "isCompromised": false,
+          "isVip": false,
+          "isCloudOnly": true,
+          "isAgent": false,
+          "riskScore": null,
+          "riskScoreSeverity": "UNKNOWN",
+          "icon": "GUEST",
+          "tags": [
+            "CLOUD_ONLY",
+            "HUMAN"
+          ],
+          "country": null,
+          "usageLocation": null,
+          "onPremiseDomainName": null,
+          "createdAt": "2026-09-01T00:00:00Z",
+          "lastActiveAt": null,
+          "lastPasswordChangeAt": null
+        },
+        {
+          "externalId": "1e000000-0000-4000-8000-000000000003",
+          "provider": {
+            "id": "1d000000-0000-4000-8000-000000000002",
+            "type": "ONPREM_AD"
+          },
+          "displayName": "Alex Example",
+          "userNames": [
+            "EXAMPLE\\alex"
+          ],
+          "emails": [
+            "alex@example.com"
+          ],
+          "title": null,
+          "department": null,
+          "status": "DISABLED",
+          "employeeType": null,
+          "isAdmin": false,
+          "isGuest": false,
+          "hasMfa": false,
+          "hasPasswordlessMfa": false,
+          "primaryMfaMethod": "",
+          "mfaMethods": [],
+          "isCompromised": true,
+          "isVip": false,
+          "isCloudOnly": false,
+          "isAgent": false,
+          "riskScore": 0.81,
+          "riskScoreSeverity": "CRITICAL",
+          "icon": "DORMANT_ACCOUNT",
+          "tags": [
+            "DORMANT_ACCOUNT",
+            "ON_PREM",
+            "HUMAN"
+          ],
+          "country": null,
+          "usageLocation": null,
+          "onPremiseDomainName": "example.com",
+          "createdAt": "2025-03-01T00:00:00Z",
+          "lastActiveAt": "2026-05-02T08:00:00Z",
+          "lastPasswordChangeAt": "2025-03-01T00:00:00Z"
+        },
+        {
+          "externalId": "1e000000-0000-4000-8000-000000000004",
+          "provider": {
+            "id": "1d000000-0000-4000-8000-000000000002",
+            "type": "ONPREM_AD"
+          },
+          "displayName": "svc-backup",
+          "userNames": [
+            "EXAMPLE\\svc-backup"
+          ],
+          "emails": [],
+          "title": null,
+          "department": null,
+          "status": "ACTIVE",
+          "employeeType": "Service",
+          "isAdmin": true,
+          "isGuest": false,
+          "hasMfa": false,
+          "hasPasswordlessMfa": false,
+          "primaryMfaMethod": "",
+          "mfaMethods": [],
+          "isCompromised": false,
+          "isVip": false,
+          "isCloudOnly": false,
+          "isAgent": false,
+          "riskScore": 0.05,
+          "riskScoreSeverity": "INFORMATIONAL",
+          "icon": "ON_PREM",
+          "tags": [
+            "ON_PREM"
+          ],
+          "country": null,
+          "usageLocation": null,
+          "onPremiseDomainName": "example.com",
+          "createdAt": "2024-01-10T00:00:00Z",
+          "lastActiveAt": "2026-11-21T07:30:00Z",
+          "lastPasswordChangeAt": null
+        }
+      ]
+    }
+  }
+}

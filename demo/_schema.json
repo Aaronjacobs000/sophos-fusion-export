@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "generator": "sophos-fusion-export",
   "conventions": {
     "encoding": "UTF-8, no byte order mark",
@@ -2305,6 +2305,930 @@
           "type": "datetime",
           "personal": false,
           "description": "When the policy last changed."
+        }
+      ]
+    },
+    {
+      "name": "dim_identity_provider",
+      "file": "dim_identity_provider.csv",
+      "version": "1.0",
+      "description": "Identity providers Sophos ITDR reads (Microsoft Entra ID, on-premises Active Directory), with their health. The current list, replaced on every run.",
+      "load": "reference",
+      "key": [
+        "tenant_id",
+        "provider_id"
+      ],
+      "personalOnly": false,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos Central tenant ID (a UUID)."
+        },
+        {
+          "name": "provider_id",
+          "type": "string",
+          "personal": false,
+          "description": "Identity provider ID."
+        },
+        {
+          "name": "provider_name",
+          "type": "string",
+          "personal": false,
+          "description": "Name the provider has in Sophos Central."
+        },
+        {
+          "name": "provider_type",
+          "type": "string",
+          "personal": false,
+          "description": "ENTRA (Microsoft Entra ID) or ONPREM_AD (on-premises Active Directory)."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "personal": false,
+          "description": "ENABLED, DISABLED or PROVISIONING."
+        },
+        {
+          "name": "health",
+          "type": "string",
+          "personal": false,
+          "description": "HEALTHY, UNHEALTHY, PENDING or PROVISIONING_FAILED. Empty when Sophos reports none."
+        },
+        {
+          "name": "is_primary",
+          "type": "boolean",
+          "personal": false,
+          "description": "The tenant's primary identity provider."
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the provider was added."
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the provider last changed."
+        },
+        {
+          "name": "disabled_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the provider was disabled, if it was."
+        },
+        {
+          "name": "credential_expires_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the credential Sophos reads the provider with expires, for one that can."
+        },
+        {
+          "name": "last_report_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When a posture report last ran for the provider. Empty when none has."
+        }
+      ]
+    },
+    {
+      "name": "fact_identity_snapshot",
+      "file": "fact_identity_snapshot.csv",
+      "version": "1.0",
+      "description": "Identities from the tenant's identity providers, one snapshot a day: risk score, MFA, admin, guest, compromised and VIP flags, and activity. Names, user names, emails and job titles are written only with the personal data switch on.",
+      "load": "snapshot",
+      "key": [
+        "tenant_id",
+        "snapshot_date",
+        "provider_id",
+        "external_id"
+      ],
+      "personalOnly": false,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos Central tenant ID (a UUID)."
+        },
+        {
+          "name": "snapshot_date",
+          "type": "date",
+          "personal": false,
+          "description": "Day of the snapshot in the report time zone."
+        },
+        {
+          "name": "provider_id",
+          "type": "string",
+          "personal": false,
+          "description": "Identity provider ID (dim_identity_provider)."
+        },
+        {
+          "name": "external_id",
+          "type": "string",
+          "personal": false,
+          "description": "The identity's ID at its provider, for example the Microsoft Entra ID object ID. Findings and breaches name identities by it."
+        },
+        {
+          "name": "provider_type",
+          "type": "string",
+          "personal": false,
+          "description": "ENTRA or ONPREM_AD, repeated for tools that can't join."
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "personal": true,
+          "description": "Display name."
+        },
+        {
+          "name": "user_names",
+          "type": "string",
+          "personal": true,
+          "description": "User names, such as the user principal name, joined with |."
+        },
+        {
+          "name": "emails",
+          "type": "string",
+          "personal": true,
+          "description": "Email addresses joined with |."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "personal": true,
+          "description": "Job title. It can single a person out, so it is personal data."
+        },
+        {
+          "name": "department",
+          "type": "string",
+          "personal": false,
+          "description": "Department, when the provider has one."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "personal": false,
+          "description": "ACTIVE, DISABLED, LOCKED, DELETED or UNKNOWN."
+        },
+        {
+          "name": "employee_type",
+          "type": "string",
+          "personal": false,
+          "description": "Employee type from the provider, when set."
+        },
+        {
+          "name": "is_admin",
+          "type": "boolean",
+          "personal": false,
+          "description": "Holds an admin role."
+        },
+        {
+          "name": "is_guest",
+          "type": "boolean",
+          "personal": false,
+          "description": "A guest account."
+        },
+        {
+          "name": "has_mfa",
+          "type": "boolean",
+          "personal": false,
+          "description": "Has multifactor authentication."
+        },
+        {
+          "name": "has_passwordless_mfa",
+          "type": "boolean",
+          "personal": false,
+          "description": "Has passwordless multifactor authentication."
+        },
+        {
+          "name": "primary_mfa_method",
+          "type": "string",
+          "personal": false,
+          "description": "Primary MFA method, for example Fido2 or SoftwareOTP. Empty when none."
+        },
+        {
+          "name": "mfa_methods",
+          "type": "string",
+          "personal": false,
+          "description": "MFA methods registered, joined with |."
+        },
+        {
+          "name": "is_compromised",
+          "type": "boolean",
+          "personal": false,
+          "description": "Sophos holds leaked credentials for the identity."
+        },
+        {
+          "name": "is_vip",
+          "type": "boolean",
+          "personal": false,
+          "description": "Tagged VIP for dark web monitoring."
+        },
+        {
+          "name": "is_cloud_only",
+          "type": "boolean",
+          "personal": false,
+          "description": "A cloud-only account, not synced from on premises."
+        },
+        {
+          "name": "is_agent",
+          "type": "boolean",
+          "personal": false,
+          "description": "An AI agent identity."
+        },
+        {
+          "name": "risk_score",
+          "type": "number",
+          "personal": false,
+          "description": "Identity risk score, 0 to 1. Empty when Sophos has none."
+        },
+        {
+          "name": "risk_severity",
+          "type": "string",
+          "personal": false,
+          "description": "INFORMATIONAL (under 0.2), LOW, MEDIUM, HIGH, CRITICAL (0.8 and up) or UNKNOWN."
+        },
+        {
+          "name": "risk_rank",
+          "type": "integer",
+          "personal": false,
+          "description": "5 CRITICAL down to 1 INFORMATIONAL, 0 otherwise, for sorting."
+        },
+        {
+          "name": "icon",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos's main tag for the identity, for example ADMIN, VIP or DORMANT_ACCOUNT."
+        },
+        {
+          "name": "tags",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos's tags for the identity joined with |, for example HUMAN|HYBRID|MFA_USER."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "personal": false,
+          "description": "Country from the provider, when set."
+        },
+        {
+          "name": "usage_location",
+          "type": "string",
+          "personal": false,
+          "description": "Usage location country code, for Microsoft Entra ID."
+        },
+        {
+          "name": "on_premises_domain",
+          "type": "string",
+          "personal": false,
+          "description": "Active Directory domain, for an identity from or synced from on premises."
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the identity was created at its provider."
+        },
+        {
+          "name": "last_active_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "Latest sign-in Sophos saw. Can be inaccurate."
+        },
+        {
+          "name": "days_since_active",
+          "type": "number",
+          "personal": false,
+          "description": "Days from last_active_at to the snapshot time. Empty when never seen active."
+        },
+        {
+          "name": "last_password_change_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the password last changed, when the provider says."
+        },
+        {
+          "name": "open_findings",
+          "type": "integer",
+          "personal": false,
+          "description": "Open identity findings about this identity (fact_identity_finding)."
+        },
+        {
+          "name": "active_breaches",
+          "type": "integer",
+          "personal": false,
+          "description": "Active leaked credentials linked to this identity (fact_identity_breach)."
+        }
+      ]
+    },
+    {
+      "name": "fact_identity_finding",
+      "file": "fact_identity_finding.csv",
+      "version": "1.0",
+      "description": "Identity findings: what the identity posture checks and dark web monitoring found, current state, one row per finding in any status. Never includes the leaked password a credential leak finding carries.",
+      "load": "upsert",
+      "key": [
+        "tenant_id",
+        "finding_id"
+      ],
+      "personalOnly": false,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos Central tenant ID (a UUID)."
+        },
+        {
+          "name": "finding_id",
+          "type": "string",
+          "personal": false,
+          "description": "Finding ID."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "personal": false,
+          "description": "OPEN, RESOLVED or DISMISSED."
+        },
+        {
+          "name": "severity",
+          "type": "number",
+          "personal": false,
+          "description": "Severity, 0 to 1."
+        },
+        {
+          "name": "severity_label",
+          "type": "string",
+          "personal": false,
+          "description": "INFO (under 0.2), LOW, MEDIUM, HIGH or CRITICAL (0.8 and up)."
+        },
+        {
+          "name": "severity_rank",
+          "type": "integer",
+          "personal": false,
+          "description": "5 CRITICAL down to 1 INFO, for sorting."
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "personal": false,
+          "description": "Confidence, 0 to 1."
+        },
+        {
+          "name": "is_new",
+          "type": "boolean",
+          "personal": false,
+          "description": "Found in the last 7 days by a check that had run before."
+        },
+        {
+          "name": "check_id",
+          "type": "string",
+          "personal": false,
+          "description": "Check that found it (dim_identity_check)."
+        },
+        {
+          "name": "check_title",
+          "type": "string",
+          "personal": false,
+          "description": "The check's title, repeated for tools that can't join."
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "personal": false,
+          "description": "Check category, for example CONFIGURATION, CREDENTIAL_LEAK, PRIVILEGE_ESCALATION or DORMANT_RESOURCE."
+        },
+        {
+          "name": "check_provider_type",
+          "type": "string",
+          "personal": false,
+          "description": "What the check examines: ENTRA, ONPREM_AD or TAEGIS (Sophos's own data, such as dark web monitoring)."
+        },
+        {
+          "name": "provider_id",
+          "type": "string",
+          "personal": false,
+          "description": "Identity provider the finding came from (dim_identity_provider). Empty when Sophos names none."
+        },
+        {
+          "name": "subject_type",
+          "type": "string",
+          "personal": false,
+          "description": "What the finding is about: USER, APP, GROUP, DEVICE, TENANT, DOMAIN, AGENT, IDENTITY_BREACH or UNKNOWN."
+        },
+        {
+          "name": "subject_object_type",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos's object type for the subject, for example microsoft.graph.user or #microsoft.ad.grouppolicy."
+        },
+        {
+          "name": "subject_id",
+          "type": "string",
+          "personal": false,
+          "description": "ID of the subject. For a user, the identity's external_id in fact_identity_snapshot."
+        },
+        {
+          "name": "subject_name",
+          "type": "string",
+          "personal": true,
+          "description": "Name of the subject. Often a person's name, so it is personal data."
+        },
+        {
+          "name": "first_seen_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the finding was first found."
+        },
+        {
+          "name": "first_seen_local_date",
+          "type": "date",
+          "personal": false,
+          "description": "first_seen_at as a date in the report time zone."
+        },
+        {
+          "name": "first_seen_date_key",
+          "type": "integer",
+          "personal": false,
+          "description": "first_seen_local_date as a number, YYYYMMDD."
+        },
+        {
+          "name": "last_seen_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When a check last found it."
+        },
+        {
+          "name": "last_modified_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When its state last changed."
+        },
+        {
+          "name": "closed_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When it was closed, if Sophos records it."
+        },
+        {
+          "name": "status_comment",
+          "type": "string",
+          "personal": true,
+          "description": "Comment left when it was dismissed. Free text, so it is personal data."
+        },
+        {
+          "name": "case_ids",
+          "type": "string",
+          "personal": false,
+          "description": "Cases it is attached to, joined with |."
+        },
+        {
+          "name": "detection_ids",
+          "type": "string",
+          "personal": false,
+          "description": "Detections it raised, joined with |."
+        },
+        {
+          "name": "breach_source_ids",
+          "type": "string",
+          "personal": false,
+          "description": "Breach sources a credential leak finding names (fact_identity_breach.source_id), joined with |."
+        },
+        {
+          "name": "check_version",
+          "type": "string",
+          "personal": false,
+          "description": "Version of the check that produced it."
+        },
+        {
+          "name": "exported_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When this row was last written."
+        }
+      ]
+    },
+    {
+      "name": "dim_identity_check",
+      "file": "dim_identity_check.csv",
+      "version": "1.0",
+      "description": "The identity posture checks Sophos ITDR runs, with whether this tenant ignores each one and how many findings it has. The current list, replaced on every run.",
+      "load": "reference",
+      "key": [
+        "tenant_id",
+        "check_id"
+      ],
+      "personalOnly": false,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos Central tenant ID (a UUID)."
+        },
+        {
+          "name": "check_id",
+          "type": "string",
+          "personal": false,
+          "description": "Check ID."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "personal": false,
+          "description": "Check title."
+        },
+        {
+          "name": "category",
+          "type": "string",
+          "personal": false,
+          "description": "Check category, for example CONFIGURATION or CREDENTIAL_LEAK."
+        },
+        {
+          "name": "provider_type",
+          "type": "string",
+          "personal": false,
+          "description": "What the check examines: ENTRA, ONPREM_AD or TAEGIS."
+        },
+        {
+          "name": "severity",
+          "type": "number",
+          "personal": false,
+          "description": "Severity of a finding from this check, 0 to 1."
+        },
+        {
+          "name": "severity_label",
+          "type": "string",
+          "personal": false,
+          "description": "INFO, LOW, MEDIUM, HIGH or CRITICAL."
+        },
+        {
+          "name": "severity_rank",
+          "type": "integer",
+          "personal": false,
+          "description": "5 CRITICAL down to 1 INFO, for sorting."
+        },
+        {
+          "name": "tags",
+          "type": "string",
+          "personal": false,
+          "description": "Tags joined with |, for example a community benchmark reference."
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "personal": false,
+          "description": "Sophos runs the check."
+        },
+        {
+          "name": "ignored",
+          "type": "boolean",
+          "personal": false,
+          "description": "This tenant ignores the check, so Sophos hides its findings and makes no new ones."
+        },
+        {
+          "name": "auto_resolution_disabled",
+          "type": "boolean",
+          "personal": false,
+          "description": "Its findings stay open until someone resolves them, even when a later scan no longer finds them."
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "personal": false,
+          "description": "Version of the check."
+        },
+        {
+          "name": "published_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When Sophos published the check."
+        },
+        {
+          "name": "last_modified_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When Sophos last changed the check."
+        },
+        {
+          "name": "findings",
+          "type": "integer",
+          "personal": false,
+          "description": "Findings of this check on the tenant, in any status, at the run."
+        },
+        {
+          "name": "open_findings",
+          "type": "integer",
+          "personal": false,
+          "description": "Of those, open ones."
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "personal": false,
+          "description": "What the check looks for."
+        },
+        {
+          "name": "risk",
+          "type": "string",
+          "personal": false,
+          "description": "Why it matters."
+        },
+        {
+          "name": "remediation",
+          "type": "string",
+          "personal": false,
+          "description": "How to fix what it finds."
+        }
+      ]
+    },
+    {
+      "name": "fact_identity_risk_daily",
+      "file": "fact_identity_risk_daily.csv",
+      "version": "1.0",
+      "description": "The tenant's identity risk score, one row a day. Sophos calculates it about once a day from the open identity findings.",
+      "load": "window",
+      "key": [
+        "tenant_id",
+        "local_date"
+      ],
+      "personalOnly": false,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos Central tenant ID (a UUID)."
+        },
+        {
+          "name": "local_date",
+          "type": "date",
+          "personal": false,
+          "description": "Day of the calculation in the report time zone."
+        },
+        {
+          "name": "date_key",
+          "type": "integer",
+          "personal": false,
+          "description": "local_date as a number, YYYYMMDD."
+        },
+        {
+          "name": "calculated_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When Sophos calculated the score. The day's latest calculation when there is more than one."
+        },
+        {
+          "name": "risk",
+          "type": "number",
+          "personal": false,
+          "description": "Identity risk score, 0 to 1."
+        },
+        {
+          "name": "risk_label",
+          "type": "string",
+          "personal": false,
+          "description": "LOW, MEDIUM, HIGH or CRITICAL."
+        },
+        {
+          "name": "risk_rank",
+          "type": "integer",
+          "personal": false,
+          "description": "5 CRITICAL down to 2 LOW, for sorting."
+        },
+        {
+          "name": "finding_count",
+          "type": "integer",
+          "personal": false,
+          "description": "Findings the score was calculated from."
+        }
+      ]
+    },
+    {
+      "name": "fact_identity_breach",
+      "file": "fact_identity_breach.csv",
+      "version": "1.0",
+      "description": "Leaked credentials Sophos found for the tenant's domains (dark web monitoring), current state, one row per leaked account record. Whether the leak held a password is exported; the password, masked or not, never is.",
+      "load": "upsert",
+      "key": [
+        "tenant_id",
+        "breach_id"
+      ],
+      "personalOnly": false,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos Central tenant ID (a UUID)."
+        },
+        {
+          "name": "breach_id",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos's ID for the breach record."
+        },
+        {
+          "name": "source_id",
+          "type": "string",
+          "personal": false,
+          "description": "Breach source ID. Credential leak findings name it."
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "personal": false,
+          "description": "The feed Sophos got the breach data from."
+        },
+        {
+          "name": "source_title",
+          "type": "string",
+          "personal": false,
+          "description": "Title of the breach source."
+        },
+        {
+          "name": "source_description",
+          "type": "string",
+          "personal": false,
+          "description": "What the source says about the breach."
+        },
+        {
+          "name": "breach_date",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the breach happened, when known."
+        },
+        {
+          "name": "leaked_date",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the credentials leaked, when known."
+        },
+        {
+          "name": "published_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the breach was published."
+        },
+        {
+          "name": "published_local_date",
+          "type": "date",
+          "personal": false,
+          "description": "published_at as a date in the report time zone."
+        },
+        {
+          "name": "published_date_key",
+          "type": "integer",
+          "personal": false,
+          "description": "published_local_date as a number, YYYYMMDD."
+        },
+        {
+          "name": "domain",
+          "type": "string",
+          "personal": false,
+          "description": "Domain of the leaked account, for example example.com."
+        },
+        {
+          "name": "username",
+          "type": "string",
+          "personal": true,
+          "description": "The leaked user name, usually an email address."
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "personal": false,
+          "description": "Sophos still counts the breach as active."
+        },
+        {
+          "name": "has_plaintext_password",
+          "type": "boolean",
+          "personal": false,
+          "description": "The leak held the password in plain text."
+        },
+        {
+          "name": "has_password_hash",
+          "type": "boolean",
+          "personal": false,
+          "description": "The leak held a hash of the password."
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When Sophos last changed the record."
+        },
+        {
+          "name": "inactive_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the breach became inactive, if it has."
+        },
+        {
+          "name": "provider_id",
+          "type": "string",
+          "personal": false,
+          "description": "Provider of the identity the breach is linked to (dim_identity_provider). Empty when Sophos linked none."
+        },
+        {
+          "name": "external_id",
+          "type": "string",
+          "personal": false,
+          "description": "That identity's external_id (fact_identity_snapshot)."
+        },
+        {
+          "name": "exported_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When this row was last written."
+        }
+      ]
+    },
+    {
+      "name": "fact_identity_posture_snapshot",
+      "file": "fact_identity_posture_snapshot.csv",
+      "version": "1.0",
+      "description": "Identity posture report status per identity provider and report type, one snapshot a day. Sophos's posture API gives each report's status and last run, not its results; the results are the findings.",
+      "load": "snapshot",
+      "key": [
+        "tenant_id",
+        "snapshot_date",
+        "provider_id",
+        "report_type"
+      ],
+      "personalOnly": false,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "personal": false,
+          "description": "Sophos Central tenant ID (a UUID)."
+        },
+        {
+          "name": "snapshot_date",
+          "type": "date",
+          "personal": false,
+          "description": "Day of the snapshot in the report time zone."
+        },
+        {
+          "name": "provider_id",
+          "type": "string",
+          "personal": false,
+          "description": "Identity provider ID (dim_identity_provider)."
+        },
+        {
+          "name": "report_type",
+          "type": "string",
+          "personal": false,
+          "description": "Report type, for example ENTRA_CA_OPTICS_REPORT, AD_TAEGIS_REPORT or IDENTITY_COMPROMISE."
+        },
+        {
+          "name": "report_description",
+          "type": "string",
+          "personal": false,
+          "description": "What the report does."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "personal": false,
+          "description": "COMPLETE, RUNNING (with earlier results), FIRST_RUN or NEVER_RAN."
+        },
+        {
+          "name": "run_interval",
+          "type": "string",
+          "personal": false,
+          "description": "How often Sophos runs it, for example 24h0m0s."
+        },
+        {
+          "name": "started_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the latest run started."
+        },
+        {
+          "name": "ended_at",
+          "type": "datetime",
+          "personal": false,
+          "description": "When the latest run ended."
+        },
+        {
+          "name": "attempts",
+          "type": "integer",
+          "personal": false,
+          "description": "Attempts the latest run took, when Sophos says."
+        },
+        {
+          "name": "error_count",
+          "type": "integer",
+          "personal": false,
+          "description": "Non-fatal errors in the latest run."
         }
       ]
     }

@@ -1,6 +1,6 @@
 # Data dictionary
 
-Schema version 1.1. Generated from `src/schema/tables.ts` by `fusion-export schema`; do not edit by hand.
+Schema version 1.2. Generated from `src/schema/tables.ts` by `fusion-export schema`; do not edit by hand.
 
 Every file is UTF-8 CSV with a header row. Every row starts with `tenant_id`. Timestamps are UTC ISO 8601 with `Z`; `*_local_date` and `snapshot_date` are dates in the configured report time zone. Empty means no value. Columns marked personal are empty unless the personal data switch is on.
 
@@ -556,4 +556,204 @@ Key: `tenant_id`, `policy_id`. The current list, replaced on every run.
 | `browser_enabled` | boolean | Through the browser extension. |
 | `created_at` | datetime | When the policy was created. |
 | `updated_at` | datetime | When the policy last changed. |
+
+## dim_identity_provider
+
+Identity providers Sophos ITDR reads (Microsoft Entra ID, on-premises Active Directory), with their health. The current list, replaced on every run.
+
+Key: `tenant_id`, `provider_id`. The current list, replaced on every run.
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `tenant_id` | string | Sophos Central tenant ID (a UUID). |
+| `provider_id` | string | Identity provider ID. |
+| `provider_name` | string | Name the provider has in Sophos Central. |
+| `provider_type` | string | ENTRA (Microsoft Entra ID) or ONPREM_AD (on-premises Active Directory). |
+| `status` | string | ENABLED, DISABLED or PROVISIONING. |
+| `health` | string | HEALTHY, UNHEALTHY, PENDING or PROVISIONING_FAILED. Empty when Sophos reports none. |
+| `is_primary` | boolean | The tenant's primary identity provider. |
+| `created_at` | datetime | When the provider was added. |
+| `updated_at` | datetime | When the provider last changed. |
+| `disabled_at` | datetime | When the provider was disabled, if it was. |
+| `credential_expires_at` | datetime | When the credential Sophos reads the provider with expires, for one that can. |
+| `last_report_at` | datetime | When a posture report last ran for the provider. Empty when none has. |
+
+## fact_identity_snapshot
+
+Identities from the tenant's identity providers, one snapshot a day: risk score, MFA, admin, guest, compromised and VIP flags, and activity. Names, user names, emails and job titles are written only with the personal data switch on.
+
+Key: `tenant_id`, `snapshot_date`, `provider_id`, `external_id`. One snapshot a day. A rerun the same day replaces that day's rows.
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `tenant_id` | string | Sophos Central tenant ID (a UUID). |
+| `snapshot_date` | date | Day of the snapshot in the report time zone. |
+| `provider_id` | string | Identity provider ID (dim_identity_provider). |
+| `external_id` | string | The identity's ID at its provider, for example the Microsoft Entra ID object ID. Findings and breaches name identities by it. |
+| `provider_type` | string | ENTRA or ONPREM_AD, repeated for tools that can't join. |
+| `display_name` | string | Display name. Personal. |
+| `user_names` | string | User names, such as the user principal name, joined with \|. Personal. |
+| `emails` | string | Email addresses joined with \|. Personal. |
+| `title` | string | Job title. It can single a person out, so it is personal data. Personal. |
+| `department` | string | Department, when the provider has one. |
+| `status` | string | ACTIVE, DISABLED, LOCKED, DELETED or UNKNOWN. |
+| `employee_type` | string | Employee type from the provider, when set. |
+| `is_admin` | boolean | Holds an admin role. |
+| `is_guest` | boolean | A guest account. |
+| `has_mfa` | boolean | Has multifactor authentication. |
+| `has_passwordless_mfa` | boolean | Has passwordless multifactor authentication. |
+| `primary_mfa_method` | string | Primary MFA method, for example Fido2 or SoftwareOTP. Empty when none. |
+| `mfa_methods` | string | MFA methods registered, joined with \|. |
+| `is_compromised` | boolean | Sophos holds leaked credentials for the identity. |
+| `is_vip` | boolean | Tagged VIP for dark web monitoring. |
+| `is_cloud_only` | boolean | A cloud-only account, not synced from on premises. |
+| `is_agent` | boolean | An AI agent identity. |
+| `risk_score` | number | Identity risk score, 0 to 1. Empty when Sophos has none. |
+| `risk_severity` | string | INFORMATIONAL (under 0.2), LOW, MEDIUM, HIGH, CRITICAL (0.8 and up) or UNKNOWN. |
+| `risk_rank` | integer | 5 CRITICAL down to 1 INFORMATIONAL, 0 otherwise, for sorting. |
+| `icon` | string | Sophos's main tag for the identity, for example ADMIN, VIP or DORMANT_ACCOUNT. |
+| `tags` | string | Sophos's tags for the identity joined with \|, for example HUMAN\|HYBRID\|MFA_USER. |
+| `country` | string | Country from the provider, when set. |
+| `usage_location` | string | Usage location country code, for Microsoft Entra ID. |
+| `on_premises_domain` | string | Active Directory domain, for an identity from or synced from on premises. |
+| `created_at` | datetime | When the identity was created at its provider. |
+| `last_active_at` | datetime | Latest sign-in Sophos saw. Can be inaccurate. |
+| `days_since_active` | number | Days from last_active_at to the snapshot time. Empty when never seen active. |
+| `last_password_change_at` | datetime | When the password last changed, when the provider says. |
+| `open_findings` | integer | Open identity findings about this identity (fact_identity_finding). |
+| `active_breaches` | integer | Active leaked credentials linked to this identity (fact_identity_breach). |
+
+## fact_identity_finding
+
+Identity findings: what the identity posture checks and dark web monitoring found, current state, one row per finding in any status. Never includes the leaked password a credential leak finding carries.
+
+Key: `tenant_id`, `finding_id`. Upsert on the key. Rows are replaced, never removed.
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `tenant_id` | string | Sophos Central tenant ID (a UUID). |
+| `finding_id` | string | Finding ID. |
+| `status` | string | OPEN, RESOLVED or DISMISSED. |
+| `severity` | number | Severity, 0 to 1. |
+| `severity_label` | string | INFO (under 0.2), LOW, MEDIUM, HIGH or CRITICAL (0.8 and up). |
+| `severity_rank` | integer | 5 CRITICAL down to 1 INFO, for sorting. |
+| `confidence` | number | Confidence, 0 to 1. |
+| `is_new` | boolean | Found in the last 7 days by a check that had run before. |
+| `check_id` | string | Check that found it (dim_identity_check). |
+| `check_title` | string | The check's title, repeated for tools that can't join. |
+| `category` | string | Check category, for example CONFIGURATION, CREDENTIAL_LEAK, PRIVILEGE_ESCALATION or DORMANT_RESOURCE. |
+| `check_provider_type` | string | What the check examines: ENTRA, ONPREM_AD or TAEGIS (Sophos's own data, such as dark web monitoring). |
+| `provider_id` | string | Identity provider the finding came from (dim_identity_provider). Empty when Sophos names none. |
+| `subject_type` | string | What the finding is about: USER, APP, GROUP, DEVICE, TENANT, DOMAIN, AGENT, IDENTITY_BREACH or UNKNOWN. |
+| `subject_object_type` | string | Sophos's object type for the subject, for example microsoft.graph.user or #microsoft.ad.grouppolicy. |
+| `subject_id` | string | ID of the subject. For a user, the identity's external_id in fact_identity_snapshot. |
+| `subject_name` | string | Name of the subject. Often a person's name, so it is personal data. Personal. |
+| `first_seen_at` | datetime | When the finding was first found. |
+| `first_seen_local_date` | date | first_seen_at as a date in the report time zone. |
+| `first_seen_date_key` | integer | first_seen_local_date as a number, YYYYMMDD. |
+| `last_seen_at` | datetime | When a check last found it. |
+| `last_modified_at` | datetime | When its state last changed. |
+| `closed_at` | datetime | When it was closed, if Sophos records it. |
+| `status_comment` | string | Comment left when it was dismissed. Free text, so it is personal data. Personal. |
+| `case_ids` | string | Cases it is attached to, joined with \|. |
+| `detection_ids` | string | Detections it raised, joined with \|. |
+| `breach_source_ids` | string | Breach sources a credential leak finding names (fact_identity_breach.source_id), joined with \|. |
+| `check_version` | string | Version of the check that produced it. |
+| `exported_at` | datetime | When this row was last written. |
+
+## dim_identity_check
+
+The identity posture checks Sophos ITDR runs, with whether this tenant ignores each one and how many findings it has. The current list, replaced on every run.
+
+Key: `tenant_id`, `check_id`. The current list, replaced on every run.
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `tenant_id` | string | Sophos Central tenant ID (a UUID). |
+| `check_id` | string | Check ID. |
+| `title` | string | Check title. |
+| `category` | string | Check category, for example CONFIGURATION or CREDENTIAL_LEAK. |
+| `provider_type` | string | What the check examines: ENTRA, ONPREM_AD or TAEGIS. |
+| `severity` | number | Severity of a finding from this check, 0 to 1. |
+| `severity_label` | string | INFO, LOW, MEDIUM, HIGH or CRITICAL. |
+| `severity_rank` | integer | 5 CRITICAL down to 1 INFO, for sorting. |
+| `tags` | string | Tags joined with \|, for example a community benchmark reference. |
+| `enabled` | boolean | Sophos runs the check. |
+| `ignored` | boolean | This tenant ignores the check, so Sophos hides its findings and makes no new ones. |
+| `auto_resolution_disabled` | boolean | Its findings stay open until someone resolves them, even when a later scan no longer finds them. |
+| `version` | string | Version of the check. |
+| `published_at` | datetime | When Sophos published the check. |
+| `last_modified_at` | datetime | When Sophos last changed the check. |
+| `findings` | integer | Findings of this check on the tenant, in any status, at the run. |
+| `open_findings` | integer | Of those, open ones. |
+| `description` | string | What the check looks for. |
+| `risk` | string | Why it matters. |
+| `remediation` | string | How to fix what it finds. |
+
+## fact_identity_risk_daily
+
+The tenant's identity risk score, one row a day. Sophos calculates it about once a day from the open identity findings.
+
+Key: `tenant_id`, `local_date`. The re-read window is replaced on every run. Rows before it are settled.
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `tenant_id` | string | Sophos Central tenant ID (a UUID). |
+| `local_date` | date | Day of the calculation in the report time zone. |
+| `date_key` | integer | local_date as a number, YYYYMMDD. |
+| `calculated_at` | datetime | When Sophos calculated the score. The day's latest calculation when there is more than one. |
+| `risk` | number | Identity risk score, 0 to 1. |
+| `risk_label` | string | LOW, MEDIUM, HIGH or CRITICAL. |
+| `risk_rank` | integer | 5 CRITICAL down to 2 LOW, for sorting. |
+| `finding_count` | integer | Findings the score was calculated from. |
+
+## fact_identity_breach
+
+Leaked credentials Sophos found for the tenant's domains (dark web monitoring), current state, one row per leaked account record. Whether the leak held a password is exported; the password, masked or not, never is.
+
+Key: `tenant_id`, `breach_id`. Upsert on the key. Rows are replaced, never removed.
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `tenant_id` | string | Sophos Central tenant ID (a UUID). |
+| `breach_id` | string | Sophos's ID for the breach record. |
+| `source_id` | string | Breach source ID. Credential leak findings name it. |
+| `source` | string | The feed Sophos got the breach data from. |
+| `source_title` | string | Title of the breach source. |
+| `source_description` | string | What the source says about the breach. |
+| `breach_date` | datetime | When the breach happened, when known. |
+| `leaked_date` | datetime | When the credentials leaked, when known. |
+| `published_at` | datetime | When the breach was published. |
+| `published_local_date` | date | published_at as a date in the report time zone. |
+| `published_date_key` | integer | published_local_date as a number, YYYYMMDD. |
+| `domain` | string | Domain of the leaked account, for example example.com. |
+| `username` | string | The leaked user name, usually an email address. Personal. |
+| `is_active` | boolean | Sophos still counts the breach as active. |
+| `has_plaintext_password` | boolean | The leak held the password in plain text. |
+| `has_password_hash` | boolean | The leak held a hash of the password. |
+| `updated_at` | datetime | When Sophos last changed the record. |
+| `inactive_at` | datetime | When the breach became inactive, if it has. |
+| `provider_id` | string | Provider of the identity the breach is linked to (dim_identity_provider). Empty when Sophos linked none. |
+| `external_id` | string | That identity's external_id (fact_identity_snapshot). |
+| `exported_at` | datetime | When this row was last written. |
+
+## fact_identity_posture_snapshot
+
+Identity posture report status per identity provider and report type, one snapshot a day. Sophos's posture API gives each report's status and last run, not its results; the results are the findings.
+
+Key: `tenant_id`, `snapshot_date`, `provider_id`, `report_type`. One snapshot a day. A rerun the same day replaces that day's rows.
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `tenant_id` | string | Sophos Central tenant ID (a UUID). |
+| `snapshot_date` | date | Day of the snapshot in the report time zone. |
+| `provider_id` | string | Identity provider ID (dim_identity_provider). |
+| `report_type` | string | Report type, for example ENTRA_CA_OPTICS_REPORT, AD_TAEGIS_REPORT or IDENTITY_COMPROMISE. |
+| `report_description` | string | What the report does. |
+| `status` | string | COMPLETE, RUNNING (with earlier results), FIRST_RUN or NEVER_RAN. |
+| `run_interval` | string | How often Sophos runs it, for example 24h0m0s. |
+| `started_at` | datetime | When the latest run started. |
+| `ended_at` | datetime | When the latest run ended. |
+| `attempts` | integer | Attempts the latest run took, when Sophos says. |
+| `error_count` | integer | Non-fatal errors in the latest run. |
 

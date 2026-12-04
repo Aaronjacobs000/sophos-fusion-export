@@ -11,7 +11,7 @@ import { resolve } from "node:path";
 import { DEFAULT_PER_HOUR, DEFAULT_PER_MINUTE, MAX_PER_MINUTE } from "./sophos/limiter.js";
 import { assertTimeZone } from "./time.js";
 
-export const DATASETS = ["licenses", "cases", "detections", "endpoints", "alerts", "aiDefense"] as const;
+export const DATASETS = ["licenses", "cases", "detections", "endpoints", "alerts", "aiDefense", "identity"] as const;
 export type DatasetName = (typeof DATASETS)[number];
 
 export interface SharePointSettings {

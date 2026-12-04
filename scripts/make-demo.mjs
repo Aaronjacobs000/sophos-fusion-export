@@ -273,6 +273,91 @@ function aiSummary(range) {
     users: { totalUsers: users.length, criticalRisk: count(users, "CRITICAL"), highRisk: count(users, "HIGH"), mediumRisk: count(users, "MEDIUM"), lowRisk: count(users, "LOW"), infoRisk: 0, unknownRisk: 0, withViolations: users.filter((u) => u.policyViolations > 0).length, unsanctionedCount: users.filter((u) => u.unsanctionedCount > 0).length },
   };
 }
+// Sophos ITDR: providers, identities, posture checks and findings, breaches and the daily risk score.
+// Generated after AI Defense, so the seeded sequence for the other tables is unchanged.
+const ID_ENTRA = uuid(90001);
+const ID_AD = uuid(90002);
+const idProviders = [
+  { id: ID_ENTRA, name: "Example Corp Entra ID", type: "ENTRA", status: "ENABLED", primary: true, createdAt: "2026-03-01T00:00:00Z", updatedAt: "2026-11-19T00:00:00Z", disabledAt: null, expiration: "2027-03-01T00:00:00Z" },
+  { id: ID_AD, name: "Example Corp AD", type: "ONPREM_AD", status: "ENABLED", primary: false, createdAt: "2026-03-01T00:00:00Z", updatedAt: "2026-03-01T00:00:00Z", disabledAt: null, expiration: null },
+];
+const iso = (ms) => new Date(ms).toISOString();
+const ago = (days) => NOW.getTime() - days * 86_400_000;
+const severityOf = (score) => (score >= 0.8 ? "CRITICAL" : score >= 0.6 ? "HIGH" : score >= 0.4 ? "MEDIUM" : score >= 0.2 ? "LOW" : "INFORMATIONAL");
+const identities = [];
+const DEPARTMENTS = ["Finance", "Engineering", "Sales", "Operations", "Executive"];
+for (let n = 0; n < 24; n++) {
+  const admin = n < 3;
+  const mfa = rand() < 0.85;
+  const score = Math.round(((admin ? 0.35 : 0.05) + rand() * 0.45) * 1000) / 1000;
+  const active = ago(rand() < 0.15 ? 60 + rand() * 120 : rand() * 5);
+  const person = { displayName: `Demo User ${n}`, emails: [`user${n}@example.com`], title: admin ? "IT Administrator" : "Staff", department: DEPARTMENTS[n % DEPARTMENTS.length] };
+  const common = { isAdmin: admin, isGuest: false, employeeType: null, isVip: n === 0, isAgent: false, country: "Australia", createdAt: iso(ago(400 - n)), lastPasswordChangeAt: iso(ago(30 + n * 7)) };
+  identities.push({ ...person, ...common, externalId: uuid(91000 + n), provider: { id: ID_ENTRA, type: "ENTRA" }, userNames: [`user${n}@example.com`], status: "ACTIVE", hasMfa: mfa, hasPasswordlessMfa: mfa && rand() < 0.3, primaryMfaMethod: mfa ? pick(["MicrosoftAuthenticatorPush", "Fido2", "SoftwareOTP"]) : "", mfaMethods: mfa ? ["microsoftAuthenticatorPush"] : [], isCompromised: false, isCloudOnly: false, riskScore: score, riskScoreSeverity: severityOf(score), icon: admin ? "ADMIN" : "USER", tags: ["HYBRID", "HUMAN", ...(mfa ? ["MFA_USER"] : [])], usageLocation: "AU", onPremiseDomainName: "corp.example.com", lastActiveAt: iso(active) });
+  identities.push({ ...person, ...common, externalId: uuid(92000 + n), provider: { id: ID_AD, type: "ONPREM_AD" }, userNames: [`CORP\\user${n}`], status: active < ago(60) ? "DISABLED" : "ACTIVE", hasMfa: false, hasPasswordlessMfa: false, primaryMfaMethod: "", mfaMethods: [], isCompromised: false, isCloudOnly: false, riskScore: Math.round(score * 900) / 1000, riskScoreSeverity: severityOf(score * 0.9), icon: active < ago(60) ? "DORMANT_ACCOUNT" : "ON_PREM", tags: ["ON_PREM", "HUMAN"], usageLocation: null, onPremiseDomainName: "corp.example.com", lastActiveAt: iso(active) });
+}
+for (let n = 0; n < 4; n++) {
+  identities.push({ externalId: uuid(93000 + n), provider: { id: ID_ENTRA, type: "ENTRA" }, displayName: `Demo Guest ${n}`, userNames: [`guest${n}_partner.example#EXT#@example.onmicrosoft.com`], emails: [`guest${n}@partner.example`], title: null, department: null, status: "ACTIVE", employeeType: null, isAdmin: false, isGuest: true, hasMfa: false, hasPasswordlessMfa: false, primaryMfaMethod: "", mfaMethods: [], isCompromised: false, isVip: false, isCloudOnly: true, isAgent: false, riskScore: 0.1, riskScoreSeverity: "INFORMATIONAL", icon: "GUEST", tags: ["CLOUD_ONLY", "HUMAN"], country: null, usageLocation: null, onPremiseDomainName: null, createdAt: iso(ago(90 + n)), lastActiveAt: rand() < 0.5 ? iso(ago(rand() * 40)) : null, lastPasswordChangeAt: null });
+}
+for (let n = 0; n < 3; n++) {
+  identities.push({ externalId: uuid(94000 + n), provider: { id: ID_AD, type: "ONPREM_AD" }, displayName: `svc-demo-${n}`, userNames: [`CORP\\svc-demo-${n}`], emails: [], title: null, department: "IT", status: "ACTIVE", employeeType: "Service", isAdmin: n === 0, isGuest: false, hasMfa: false, hasPasswordlessMfa: false, primaryMfaMethod: "", mfaMethods: [], isCompromised: false, isVip: false, isCloudOnly: false, isAgent: false, riskScore: n === 0 ? 0.62 : 0.15, riskScoreSeverity: n === 0 ? "HIGH" : "INFORMATIONAL", icon: "ON_PREM", tags: ["ON_PREM"], country: null, usageLocation: null, onPremiseDomainName: "corp.example.com", createdAt: iso(ago(700 + n)), lastActiveAt: iso(ago(rand())), lastPasswordChangeAt: iso(ago(900)) });
+}
+const CHECKS = [
+  // id, title, category, provider type, severity
+  [uuid(95001), "Leaked credentials found for a user", "CREDENTIAL_LEAK", "TAEGIS", 0.6],
+  [uuid(95002), "Users without multifactor authentication", "CONFIGURATION", "ENTRA", 0.6],
+  [uuid(95003), "Conditional Access gap: legacy authentication allowed", "ENTRA_CA_GAPS", "ENTRA", 0.8],
+  [uuid(95004), "Application with high privilege permissions", "PRIVILEGE_ESCALATION", "ENTRA", 0.4],
+  [uuid(95005), "Guest users can invite other guests", "CONFIGURATION", "ENTRA", 0.2],
+  [uuid(95006), "Account inactive for 90 days", "DORMANT_RESOURCE", "ONPREM_AD", 0.4],
+  [uuid(95007), "Privileged account can be delegated", "PRIVILEGE_ESCALATION", "ONPREM_AD", 0.6],
+  [uuid(95008), "Password never expires on a privileged account", "CONFIGURATION", "ONPREM_AD", 0.6],
+];
+const idChecks = CHECKS.map(([id, title, category, providerType, severity], n) => ({ id, title, category, providerType, severity, severityLabel: severityOf(severity) === "INFORMATIONAL" ? "INFO" : severityOf(severity), tags: [], enabled: true, ignored: n === 4, autoResolutionDisabled: category === "CREDENTIAL_LEAK", version: "v1.0.0", published: "2026-05-01T00:00:00Z", lastModified: "2026-11-01T00:00:00Z", description: `Synthetic check: ${title.toLowerCase()}.`, risk: "A synthetic risk explanation for the demo.", remediation: "Synthetic remediation steps for the demo." }));
+const people = identities.filter((i) => !i.isGuest);
+const breachSource = { id: "demo00000000000000000001", source: "EXAMPLE_FEED", title: "Example combolist", description: "A synthetic breach for the demo export.", breachDate: "2026-08-10T00:00:00Z", leakedDate: "2026-08-12T00:00:00Z" };
+const idBreaches = [];
+for (let n = 0; n < 6; n++) {
+  const who = identities.find((i) => i.externalId === uuid(92000 + n * 3));
+  const active = n < 4;
+  who.isCompromised = active;
+  if (active) who.tags.push("COMPROMISED");
+  idBreaches.push({ thirdpartyId: `demo${String(n).padStart(60, "0")}`, source: breachSource, domain: "example.com", username: who.emails[0], isActive: active, plaintextPassword: n % 2 === 0, hashPassword: n % 2 === 1, publishDate: "2026-08-20T00:00:00Z", updatedAt: active ? "2026-08-20T00:00:00Z" : "2026-10-01T00:00:00Z", inactiveAt: active ? null : "2026-10-01T00:00:00Z", identity: { externalId: who.externalId, provider: { id: ID_AD } } });
+}
+const idFindings = [];
+for (let n = 0; n < 40; n++) {
+  const leak = n < 6;
+  const [checkId, title, category, providerType, severity] = leak ? CHECKS[0] : CHECKS[1 + Math.floor(rand() * (CHECKS.length - 1))];
+  const subject = leak
+    ? { type: "#microsoft.ad.user", id: idBreaches[n].identity.externalId, derivedType: "USER", displayName: identities.find((i) => i.externalId === idBreaches[n].identity.externalId).displayName }
+    : category === "PRIVILEGE_ESCALATION" && providerType === "ENTRA"
+      ? { type: "microsoft.graph.servicePrincipal", id: uuid(96000 + n), derivedType: "APP", displayName: `Demo App ${n}` }
+      : category === "CONFIGURATION" && rand() < 0.3
+        ? { type: "microsoft.graph.tenant", id: uuid(97000), derivedType: "TENANT", displayName: "Example Corp" }
+        : (() => {
+            const who = pick(people.filter((i) => (providerType === "ENTRA" ? i.provider.id === ID_ENTRA : i.provider.id === ID_AD)));
+            return { type: providerType === "ENTRA" ? "microsoft.graph.user" : "#microsoft.ad.user", id: who.externalId, derivedType: "USER", displayName: who.displayName };
+          })();
+  const status = leak ? (n < 4 ? "OPEN" : "RESOLVED") : rand() < 0.6 ? "OPEN" : rand() < 0.8 ? "RESOLVED" : "DISMISSED";
+  const first = ago(5 + rand() * 120);
+  const modified = status === "OPEN" ? first : first + rand() * (NOW.getTime() - first);
+  idFindings.push({ id: uuid(98000 + n), status, severity, severityLabel: idChecks.find((c) => c.id === checkId).severityLabel, confidenceScore: 1, isNew: NOW.getTime() - first < 7 * 86_400_000, check: { id: checkId, title, category, providerType }, source: { type: "IDENTITY_PROVIDER", id: providerType === "ONPREM_AD" ? ID_AD : ID_ENTRA }, primaryReference: subject, otherReferences: leak ? [{ id: breachSource.id, derivedType: "IDENTITY_BREACH" }] : [], firstSeen: iso(first), lastSeen: iso(status === "OPEN" ? ago(rand()) : modified), lastModified: iso(modified), closedAt: status === "RESOLVED" ? iso(modified) : null, statusComments: status === "DISMISSED" ? "Accepted risk (demo)" : null, caseIDs: [], detectionIDs: [`alert://priv:identityfinding:100000:${Math.floor(first)}:${uuid(98000 + n)}`], checkVersion: "v1.0.0" });
+}
+const idRisk = [];
+let tenantRisk = 0.62;
+for (let d = DAYS; d >= 0; d--) {
+  tenantRisk = Math.min(0.95, Math.max(0.3, tenantRisk + (rand() - 0.55) * 0.02));
+  const at = iso(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth(), NOW.getUTCDate()) - d * 86_400_000 + 5 * 3_600_000 + Math.floor(rand() * 120_000));
+  if (at <= iso(NOW.getTime())) idRisk.push({ intervalStart: at, intervalEnd: at, risk: Math.round(tenantRisk * 1e6) / 1e6, label: tenantRisk >= 0.8 ? "CRITICAL" : tenantRisk >= 0.6 ? "HIGH" : tenantRisk >= 0.4 ? "MEDIUM" : "LOW", findingCount: 20 + Math.round(tenantRisk * 30) });
+}
+idRisk.reverse();
+const report = (providerId, type, description, interval, minutesAgo) => ({ providerId, status: "COMPLETE", definition: { type, description, defaultRunInterval: interval }, metrics: { startTime: iso(NOW.getTime() - minutesAgo * 60_000), endTime: iso(NOW.getTime() - minutesAgo * 60_000 + 40_000), attempts: null, errors: [] } });
+const idPostures = {
+  [ID_ENTRA]: [report(ID_ENTRA, "ENTRA_TAEGIS_REPORT", "Collect findings from ingested identities.", "2h0m0s", 50), report(ID_ENTRA, "ENTRA_CA_OPTICS_REPORT", "Find gaps in Microsoft Entra Conditional Access policies.", "2h0m0s", 70), report(ID_ENTRA, "IDENTITY_COMPROMISE", "Identifies leaked credentials from third-party breach data.", "24h0m0s", 600)],
+  [ID_AD]: [report(ID_AD, "AD_TAEGIS_REPORT", "Collect findings from on-premises Active Directory posture checks.", "24h0m0s", 400), report(ID_AD, "IDENTITY_COMPROMISE", "Identifies leaked credentials from third-party breach data.", "24h0m0s", 610)],
+};
+const pageOf = (entries, offset, limit) => entries.slice(offset ?? 0, (offset ?? 0) + limit);
+
 const offsetPage = (entries, v) => ({ totalCount: entries.length, offset: v.offset ?? 0, hasNextPage: (v.offset ?? 0) + v.limit < entries.length, entries: entries.slice(v.offset ?? 0, (v.offset ?? 0) + v.limit) });
 
 function window(ql) {
@@ -319,6 +404,13 @@ async function fakeFetch(input, init = {}) {
       return json({ data: { appSanctioning: { entries: v.appIds.map((appId) => ({ appId, status: status.get(appId) ?? "NOT_COVERED", enforcementTargets: status.get(appId) === "NOT_COVERED" ? [] : [{ mechanism: "WEB_CONTROL", status: status.get(appId), matchedPolicy: AI_POLICY }] })) } } });
     }
     if (op === "ExportAiPolicies") return json({ data: { policies: { totalCount: aiPolicies.length, pageInfo: { hasNextPage: false, endCursor: null }, policies: aiPolicies } } });
+    if (op === "ExportIdentityProviders") return json({ data: { identityProviders: idProviders, identityProviderHealthStatuses: idProviders.map((p) => ({ provider: p.id, health: "HEALTHY" })) } });
+    if (op === "ExportIdentityPostures") return json({ data: { identityPostures: idPostures[v.provider] ?? [], lastRanReportTime: idPostures[v.provider]?.map((r) => r.metrics.endTime).sort().at(-1) ?? null } });
+    if (op === "ExportIdentities") return json({ data: { identities: { total: identities.length, identities: pageOf(identities, v.input.offset.offset, v.input.offset.limit) } } });
+    if (op === "ExportIdentityFindings") return json({ data: { findings: { total: idFindings.length, findings: pageOf(idFindings, v.paging.offset, v.paging.limit) } } });
+    if (op === "ExportIdentityChecks") return json({ data: { checks: { total: idChecks.length, checks: pageOf(idChecks, v.paging.offset, v.paging.limit) } } });
+    if (op === "ExportIdentityRisk") return json({ data: { findingOverallRiskOverTime: { entries: idRisk.filter((e) => e.intervalStart >= v.timeRange.timeRange.start && e.intervalStart <= v.timeRange.timeRange.end) } } });
+    if (op === "ExportIdentityBreaches") return json({ data: { breaches: { total: idBreaches.length, breaches: pageOf(idBreaches, v.paging.offset, v.paging.limit) } } });
     if (op === "ExportDetectionSearch") {
       const list = window(body.variables.in.cql_query).slice(0, body.variables.in.limit);
       return json({ data: { detectionSearch: { status: "OK", reason: "success", alerts: { total_results: list.length, list } } } });

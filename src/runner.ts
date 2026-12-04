@@ -11,6 +11,7 @@ import { casesDataset } from "./datasets/cases.js";
 import type { Dataset, RunContext, TenantFacts } from "./datasets/context.js";
 import { detectionsDataset } from "./datasets/detections.js";
 import { endpointsDataset } from "./datasets/endpoints.js";
+import { identityDataset } from "./datasets/identity.js";
 import { licensesDataset } from "./datasets/licenses.js";
 import type { ExportConfig, DatasetName } from "./config.js";
 import { schemaDocument, TABLES } from "./schema/tables.js";
@@ -29,6 +30,7 @@ export const DATASET_MODULES: Record<DatasetName, Dataset> = {
   endpoints: endpointsDataset,
   alerts: alertsDataset,
   aiDefense: aiDefenseDataset,
+  identity: identityDataset,
 };
 
 export interface RunRequest {

@@ -1,0 +1,38 @@
+{
+  "data": {
+    "identityProviders": [
+      {
+        "id": "1d000000-0000-4000-8000-000000000001",
+        "name": "Example Entra ID",
+        "type": "ENTRA",
+        "status": "ENABLED",
+        "primary": true,
+        "createdAt": "2026-03-02T01:00:00.123456Z",
+        "updatedAt": "2026-11-20T02:00:00.123456Z",
+        "disabledAt": null,
+        "expiration": "2027-03-02T01:00:00Z"
+      },
+      {
+        "id": "1d000000-0000-4000-8000-000000000002",
+        "name": "Example on-premises AD",
+        "type": "ONPREM_AD",
+        "status": "ENABLED",
+        "primary": false,
+        "createdAt": "2026-06-01T03:00:00.123456Z",
+        "updatedAt": "2026-06-01T03:00:01.123456Z",
+        "disabledAt": null,
+        "expiration": null
+      }
+    ],
+    "identityProviderHealthStatuses": [
+      {
+        "provider": "1d000000-0000-4000-8000-000000000001",
+        "health": "UNHEALTHY"
+      },
+      {
+        "provider": "1d000000-0000-4000-8000-000000000002",
+        "health": "HEALTHY"
+      }
+    ]
+  }
+}

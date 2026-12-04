@@ -1,0 +1,78 @@
+{
+  "1d000000-0000-4000-8000-000000000001": {
+    "data": {
+      "identityPostures": [
+        {
+          "providerId": "1d000000-0000-4000-8000-000000000001",
+          "status": "COMPLETE",
+          "definition": {
+            "type": "ENTRA_CA_OPTICS_REPORT",
+            "description": "Find gaps in Microsoft Entra Conditional Access policies.",
+            "defaultRunInterval": "2h0m0s"
+          },
+          "metrics": {
+            "startTime": "2026-11-21T06:00:00.123456Z",
+            "endTime": "2026-11-21T06:00:20.123456Z",
+            "attempts": null,
+            "errors": []
+          }
+        },
+        {
+          "providerId": "1d000000-0000-4000-8000-000000000001",
+          "status": "COMPLETE",
+          "definition": {
+            "type": "IDENTITY_COMPROMISE",
+            "description": "Identifies leaked credentials from third-party breach data.",
+            "defaultRunInterval": "24h0m0s"
+          },
+          "metrics": {
+            "startTime": "2026-11-20T18:00:00.123456Z",
+            "endTime": "2026-11-20T18:00:03.123456Z",
+            "attempts": 2,
+            "errors": [
+              "one source timed out"
+            ]
+          }
+        }
+      ],
+      "lastRanReportTime": "2026-11-21T06:00:20.123456Z"
+    }
+  },
+  "1d000000-0000-4000-8000-000000000002": {
+    "data": {
+      "identityPostures": [
+        {
+          "providerId": "1d000000-0000-4000-8000-000000000002",
+          "status": "COMPLETE",
+          "definition": {
+            "type": "AD_TAEGIS_REPORT",
+            "description": "Collect findings from on-premises Active Directory posture checks.",
+            "defaultRunInterval": "24h0m0s"
+          },
+          "metrics": {
+            "startTime": "2026-11-20T15:00:00.123456Z",
+            "endTime": "2026-11-20T15:00:01.123456Z",
+            "attempts": null,
+            "errors": []
+          }
+        },
+        {
+          "providerId": "1d000000-0000-4000-8000-000000000002",
+          "status": "NEVER_RAN",
+          "definition": {
+            "type": "VIP_ALERT",
+            "description": "Identifies VIP identities with critical breach exposures.",
+            "defaultRunInterval": "24h0m0s"
+          },
+          "metrics": {
+            "startTime": null,
+            "endTime": null,
+            "attempts": null,
+            "errors": []
+          }
+        }
+      ],
+      "lastRanReportTime": "2026-11-20T15:00:01.123456Z"
+    }
+  }
+}

@@ -44,6 +44,13 @@ export function fakeSophos(options = {}) {
         case "ExportAiUserInventory": return json(fixture("ai-user-inventory.json"));
         case "ExportAiAppSanctioning": return json(fixture("ai-app-sanctioning.json"));
         case "ExportAiPolicies": return json(fixture("ai-policies.json"));
+        case "ExportIdentityProviders": return json(fixture("identity-providers.json"));
+        case "ExportIdentityPostures": return json(fixture("identity-postures.json")[body.variables.provider] ?? { errors: [{ message: "identity provider not found" }], data: null });
+        case "ExportIdentities": return json(fixture("identities-page.json"));
+        case "ExportIdentityFindings": return json(fixture("identity-findings-page.json"));
+        case "ExportIdentityChecks": return json(fixture("identity-checks.json"));
+        case "ExportIdentityRisk": return json(fixture("identity-risk.json"));
+        case "ExportIdentityBreaches": return json(fixture("identity-breaches.json"));
         default: return json({ errors: [{ message: `unknown operation ${op}` }] });
       }
     }

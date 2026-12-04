@@ -1,14 +1,20 @@
 /**
  * Every GraphQL document the exporter sends. All are queries, and all use
  * only operations and fields in the documented Sophos Fusion schemas
- * (Cases v2, Detections v2, AI Defense Activity v1 and AI Defense Policy v1
- * on developer.sophos.com, vendored under schemas/fusion/). The read-only guard lets a document through only when it
- * is one of these strings, character for character; a test validates each
- * against the vendored schemas.
+ * (Cases v2, Detections v2, AI Defense Activity v1, AI Defense Policy v1,
+ * Identity v1, Identity Findings v1, Identity Posture v1 and Dark Web
+ * Intelligence v1 on developer.sophos.com, vendored under schemas/fusion/).
+ * The read-only guard lets a document through only when it is one of these
+ * strings, character for character; a test validates each against the
+ * vendored schemas.
  *
- * Case titles, detection entities, and AI Defense user and device names are
- * selected here, but the mappers drop them unless the personal data switch is
- * on.
+ * Case titles, detection entities, AI Defense user and device names, and
+ * identity names, emails and leaked user names are selected here, but the
+ * mappers drop them unless the personal data switch is on.
+ *
+ * No document selects a leaked password in any form: not a breach's
+ * maskedPassword, not a finding's result (a credential leak finding carries
+ * the masked password there), and not the finding history. A test checks it.
  */
 
 export const CASES_PAGE = `query ExportCasesPage($arguments: CasesArguments!) {
@@ -183,6 +189,139 @@ export const AI_POLICIES = `query ExportAiPolicies($first: Int64, $after: String
   }
 }`;
 
+/** Identity providers and their health (Identity v1). An empty list means no Sophos ITDR on the tenant. */
+export const IDENTITY_PROVIDERS = `query ExportIdentityProviders {
+  identityProviders { id name type status primary createdAt updatedAt disabledAt expiration }
+  identityProviderHealthStatuses { provider health }
+}`;
+
+/** One provider's posture reports and its last report run (Identity Posture v1). The live API needs the provider. */
+export const IDENTITY_POSTURES = `query ExportIdentityPostures($provider: ID) {
+  identityPostures(provider: $provider) {
+    providerId
+    status
+    definition { type description defaultRunInterval }
+    metrics { startTime endTime attempts errors }
+  }
+  lastRanReportTime(provider: $provider)
+}`;
+
+export const IDENTITIES = `query ExportIdentities($input: IdentitiesQuery!) {
+  identities(input: $input) {
+    total
+    identities {
+      externalId
+      provider { id type }
+      displayName
+      userNames
+      emails
+      title
+      department
+      status
+      employeeType
+      isAdmin
+      isGuest
+      hasMfa
+      hasPasswordlessMfa
+      primaryMfaMethod
+      mfaMethods
+      isCompromised
+      isVip
+      isCloudOnly
+      isAgent
+      riskScore
+      riskScoreSeverity
+      icon
+      tags
+      country
+      usageLocation
+      onPremiseDomainName
+      createdAt
+      lastActiveAt
+      lastPasswordChangeAt
+    }
+  }
+}`;
+
+/** Identity findings (Identity Findings v1), every status. Never selects result, which can hold a masked password. */
+export const IDENTITY_FINDINGS = `query ExportIdentityFindings($paging: FindingsPaging!) {
+  findings(sorting: { sortBy: ID, sortOrder: ASC }, paging: $paging) {
+    total
+    findings {
+      id
+      status
+      severity
+      severityLabel
+      confidenceScore
+      isNew
+      check { id title category providerType }
+      source { type id }
+      primaryReference { type id derivedType displayName }
+      otherReferences { id derivedType }
+      firstSeen
+      lastSeen
+      lastModified
+      closedAt
+      statusComments
+      caseIDs
+      detectionIDs
+      checkVersion
+    }
+  }
+}`;
+
+/** The identity posture checks, with whether the tenant ignores each one (Identity Findings v1). */
+export const IDENTITY_CHECKS = `query ExportIdentityChecks($paging: FindingsPaging!) {
+  checks(query: { modules: [IDENTITY], allowDisabled: true }, sorting: { sortBy: TITLE, sortOrder: ASC }, paging: $paging) {
+    total
+    checks {
+      id
+      title
+      category
+      providerType
+      severity
+      severityLabel
+      tags
+      enabled
+      ignored
+      autoResolutionDisabled
+      version
+      published
+      lastModified
+      description
+      risk
+      remediation
+    }
+  }
+}`;
+
+/** The tenant's identity risk score, one calculation a day (Identity Findings v1). */
+export const IDENTITY_RISK = `query ExportIdentityRisk($timeRange: FindingRiskOverTimeInput!) {
+  findingOverallRiskOverTime(module: IDENTITY, timeRange: $timeRange) {
+    entries { intervalStart intervalEnd risk label findingCount }
+  }
+}`;
+
+/** Leaked credentials (Dark Web Intelligence v1). Never selects maskedPassword. */
+export const IDENTITY_BREACHES = `query ExportIdentityBreaches($paging: BreachesPaging!) {
+  breaches(sorting: { sortBy: PUBLISH_DATE, sortOrder: ASC }, paging: $paging) {
+    total
+    breaches {
+      thirdpartyId
+      source { id source title description breachDate leakedDate }
+      domain
+      username
+      isActive
+      plaintextPassword
+      hashPassword
+      publishDate
+      updatedAt
+      inactiveAt
+      identity { externalId provider { id } }
+    }
+  }
+}`;
+
 /** Name to document, for the guard and the tests. */
 export const DOCUMENTS: ReadonlyMap<string, string> = new Map([
   ["ExportCasesPage", CASES_PAGE],
@@ -195,4 +334,11 @@ export const DOCUMENTS: ReadonlyMap<string, string> = new Map([
   ["ExportAiUserInventory", AI_USER_INVENTORY],
   ["ExportAiAppSanctioning", AI_APP_SANCTIONING],
   ["ExportAiPolicies", AI_POLICIES],
+  ["ExportIdentityProviders", IDENTITY_PROVIDERS],
+  ["ExportIdentityPostures", IDENTITY_POSTURES],
+  ["ExportIdentities", IDENTITIES],
+  ["ExportIdentityFindings", IDENTITY_FINDINGS],
+  ["ExportIdentityChecks", IDENTITY_CHECKS],
+  ["ExportIdentityRisk", IDENTITY_RISK],
+  ["ExportIdentityBreaches", IDENTITY_BREACHES],
 ]);

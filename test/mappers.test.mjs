@@ -9,6 +9,19 @@ import { mapEndpoint, flattenHealthCheck } from "../dist/datasets/endpoints.js";
 import { mapAlert } from "../dist/datasets/alerts.js";
 import { sensorLabel } from "../dist/datasets/sensor-labels.js";
 import { mapAiActivity, aiActivityDaily, mapAiApp, mapAiUser, mapAiPolicy, mapAiDefenseSnapshot, sanctioningByApp, uniqueActivities, riskRank, userKey } from "../dist/datasets/ai-defense.js";
+import {
+  mapIdentityProvider,
+  mapPostureReport,
+  mapIdentity,
+  identityCounts,
+  mapIdentityFinding,
+  findingsByCheck,
+  mapIdentityCheck,
+  identityRiskDaily,
+  mapIdentityBreach,
+  identityRank,
+  uniqueBy,
+} from "../dist/datasets/identity.js";
 import { TABLES, table } from "../dist/schema/tables.js";
 
 const T = "11111111-2222-4333-8444-555555555555";
@@ -269,6 +282,139 @@ test("AI Defense apps, sanctioning, users, policies and the status snapshot", ()
   assert.equal(none.apps_train_on_data, null);
   assert.equal(riskRank("info"), 1);
   assert.equal(riskRank("ERROR"), 0);
+});
+
+const ENTRA = "1d000000-0000-4000-8000-000000000001";
+const AD = "1d000000-0000-4000-8000-000000000002";
+
+test("identity providers and posture reports: health, expiry, last report and run metrics", () => {
+  const overview = fixture("identity-providers.json").data;
+  const health = new Map(overview.identityProviderHealthStatuses.map((h) => [h.provider, h.health]));
+  const [entra, ad] = overview.identityProviders.map((p) => mapIdentityProvider(p, health, p.id === ENTRA ? "2026-11-21T06:00:20.123456Z" : null, T));
+  matchesTable(entra, "dim_identity_provider");
+  assert.equal(entra.health, "UNHEALTHY");
+  assert.equal(entra.is_primary, true);
+  assert.equal(entra.credential_expires_at, "2027-03-02T01:00:00Z");
+  assert.equal(entra.last_report_at, "2026-11-21T06:00:20Z");
+  assert.equal(ad.health, "HEALTHY");
+  assert.equal(ad.credential_expires_at, null);
+  assert.equal(ad.last_report_at, null);
+  assert.equal(mapIdentityProvider({ id: "x" }, health, null, T).health, null, "no health reported is empty");
+
+  const postures = fixture("identity-postures.json");
+  const [optics, compromise] = postures[ENTRA].data.identityPostures.map((r) => mapPostureReport(r, ENTRA, T, "2026-11-21"));
+  matchesTable(optics, "fact_identity_posture_snapshot");
+  assert.equal(optics.report_type, "ENTRA_CA_OPTICS_REPORT");
+  assert.equal(optics.attempts, null);
+  assert.equal(optics.error_count, 0);
+  assert.equal(compromise.attempts, 2);
+  assert.equal(compromise.error_count, 1, "the error text is counted, not exported");
+  const never = mapPostureReport(postures[AD].data.identityPostures[1], AD, T, "2026-11-21");
+  assert.equal(never.status, "NEVER_RAN");
+  assert.equal(never.started_at, null);
+});
+
+test("identities: flags, joined lists, risk, days since active, and open findings and breaches matched on the external ID", () => {
+  const counts = identityCounts(fixture("identity-findings-page.json").data.findings.findings, fixture("identity-breaches.json").data.breaches.breaches);
+  const [alex, guest, alexAd, svc] = fixture("identities-page.json").data.identities.identities.map((i) => mapIdentity(i, counts, T, "2026-11-21", NOW));
+  matchesTable(alex, "fact_identity_snapshot");
+  assert.equal(alex.provider_type, "ENTRA");
+  assert.equal(alex.user_names, "alex@example.com|alex@example.onmicrosoft.com");
+  assert.equal(alex.mfa_methods, "passKeyDeviceBoundAuthenticator|microsoftAuthenticatorPush");
+  assert.equal(alex.tags, "VIP|MFA_USER|COMPROMISED|HYBRID|HUMAN");
+  assert.equal(alex.risk_rank, 2);
+  assert.equal(alex.days_since_active, 2);
+  assert.equal(alex.is_vip, true);
+  assert.equal(guest.risk_score, null, "no score stays empty");
+  assert.equal(guest.risk_rank, 0);
+  assert.equal(guest.primary_mfa_method, null, "an empty MFA method is empty");
+  assert.equal(guest.days_since_active, null);
+  assert.equal(guest.mfa_methods, null);
+  // The credential leak finding about the on-premises account came from the Entra ID provider; it still counts.
+  assert.equal(alexAd.open_findings, 1);
+  assert.equal(alexAd.active_breaches, 1);
+  assert.equal(alexAd.risk_rank, 5);
+  assert.equal(alex.open_findings, 0);
+  assert.equal(svc.open_findings, 1);
+  assert.equal(svc.risk_severity, "INFORMATIONAL");
+  assert.equal(svc.risk_rank, 1);
+  assert.equal(svc.employee_type, "Service");
+  const list = fixture("identities-page.json").data.identities.identities;
+  assert.equal(uniqueBy([...list, list[0]], (r) => r.externalId).length, list.length);
+});
+
+test("identity findings: subject, check, breach sources, local dates, and never the result", () => {
+  const raw = fixture("identity-findings-page.json").data.findings.findings;
+  assert.ok(raw[0].result.includes("masked_password"), "the fixture carries a masked password, as Sophos's answer can");
+  const [leak, resolved, dismissed, priv] = raw.map((f) => mapIdentityFinding(f, T, TZ, NOW));
+  matchesTable(leak, "fact_identity_finding");
+  assert.equal(leak.severity_rank, 5);
+  assert.equal(leak.category, "CREDENTIAL_LEAK");
+  assert.equal(leak.check_provider_type, "TAEGIS");
+  assert.equal(leak.subject_type, "USER");
+  assert.equal(leak.subject_id, "1e000000-0000-4000-8000-000000000003");
+  assert.equal(leak.breach_source_ids, "5e0000000000000000000001");
+  assert.equal(leak.first_seen_local_date, "2026-08-01");
+  assert.equal(leak.first_seen_date_key, 20260801);
+  assert.ok(!JSON.stringify(leak).includes("Kq7Z"), "no part of the masked password");
+  assert.ok(!("result" in leak));
+  assert.equal(resolved.closed_at, "2026-11-10T02:00:00Z");
+  assert.equal(resolved.subject_type, "TENANT");
+  assert.equal(dismissed.status_comment, "Accepted risk, reviewed by Alex");
+  assert.equal(dismissed.case_ids, "1a000000-0000-4000-8000-0000000000c1");
+  assert.equal(priv.provider_id, AD);
+  assert.equal(priv.is_new, true);
+  assert.equal(priv.first_seen_local_date, "2026-11-20", "the local date is Sydney's");
+  assert.equal(mapIdentityFinding({ id: "f" }, T, TZ, NOW).provider_id, null);
+});
+
+test("identity checks: finding counts per check and the ignored flag", () => {
+  const findings = fixture("identity-findings-page.json").data.findings.findings.map((f) => mapIdentityFinding(f, T, TZ, NOW));
+  const per = findingsByCheck(findings);
+  const checks = fixture("identity-checks.json").data.checks.checks.map((c) => mapIdentityCheck(c, per, T));
+  checks.forEach((c) => matchesTable(c, "dim_identity_check"));
+  const [leak, secdef, , priv, ignored] = checks;
+  assert.deepEqual([leak.findings, leak.open_findings], [1, 1]);
+  assert.deepEqual([secdef.findings, secdef.open_findings], [1, 0]);
+  assert.equal(secdef.tags, "COMMUNITY:EXAMPLE:1001");
+  assert.equal(priv.auto_resolution_disabled, true);
+  assert.equal(ignored.ignored, true);
+  assert.deepEqual([ignored.findings, ignored.open_findings], [0, 0]);
+  assert.equal(ignored.risk, null);
+  assert.match(leak.remediation, /\n/, "line breaks are kept here; the CSV writer flattens them");
+});
+
+test("identity risk: one row a local day, the day's latest calculation", () => {
+  const rows = identityRiskDaily(fixture("identity-risk.json").data.findingOverallRiskOverTime.entries, T, TZ);
+  rows.forEach((r) => matchesTable(r, "fact_identity_risk_daily"));
+  assert.deepEqual(rows.map((r) => r.local_date).sort(), ["2026-11-19", "2026-11-20", "2026-11-21"]);
+  const day = rows.find((r) => r.local_date === "2026-11-20");
+  assert.equal(day.calculated_at, "2026-11-20T09:00:00Z");
+  assert.equal(day.risk, 0.61);
+  assert.equal(day.risk_rank, 4);
+  assert.equal(rows.find((r) => r.local_date === "2026-11-19").risk_label, "CRITICAL");
+  assert.deepEqual(identityRiskDaily([{ intervalStart: null, risk: 1 }], T, TZ), []);
+});
+
+test("breaches: source, dates, the linked identity, and only whether a password leaked", () => {
+  const raw = fixture("identity-breaches.json").data.breaches.breaches;
+  assert.ok(raw.every((b) => b.maskedPassword), "the fixture carries a masked password, as Sophos's answer can");
+  const [active, inactive] = raw.map((b) => mapIdentityBreach(b, T, TZ, NOW));
+  matchesTable(active, "fact_identity_breach");
+  assert.equal(active.source, "EXAMPLE_FEED");
+  assert.equal(active.has_plaintext_password, true);
+  assert.equal(active.has_password_hash, false);
+  assert.equal(active.external_id, "1e000000-0000-4000-8000-000000000003");
+  assert.equal(active.provider_id, AD);
+  assert.equal(active.published_local_date, "2026-08-01");
+  assert.equal(inactive.is_active, false);
+  assert.equal(inactive.inactive_at, "2026-10-01T00:00:00Z");
+  assert.equal(inactive.breach_date, null);
+  assert.equal(inactive.external_id, null, "a breach with no linked identity");
+  for (const row of [active, inactive]) assert.ok(!JSON.stringify(row).includes("Vb3W"), "no part of the masked password");
+  assert.equal(identityRank("info"), 1);
+  assert.equal(identityRank("INFORMATIONAL"), 1);
+  assert.equal(identityRank("UNKNOWN"), 0);
 });
 
 test("sensor labels", () => {

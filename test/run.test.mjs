@@ -293,3 +293,103 @@ test("AI Defense: activity gone from the window is removed, and a run after a ga
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+const identityOps = (sophos) => sophos.requests.filter((r) => r.operation?.startsWith("ExportIdentit"));
+const rowsOf = async (dir, name) => parseCsv(await readFile(join(dir, `${name}.csv`), "utf8")).rows;
+
+/** Every file under dir, _state included. */
+async function allFiles(dir) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...(await allFiles(path)));
+    else out.push(path);
+  }
+  return out;
+}
+
+test("Identity: no part of a leaked password reaches any file, even with personal data on", async () => {
+  // The fixtures carry the masked passwords Sophos has (a breach's maskedPassword, and the masked_password
+  // in a credential leak finding's result), although the exporter never asks for them.
+  assert.ok(JSON.stringify(fixture("identity-breaches.json")).includes("Vb3W"));
+  assert.ok(JSON.stringify(fixture("identity-findings-page.json")).includes("Kq7Z"));
+  const dir = await scratch();
+  try {
+    const { summary } = await exportOnce(dir, { personalData: true });
+    assert.equal(summary.datasets.identity.ok, true);
+    // Personal data is on, so the leaked user name is written: the check below is not vacuous.
+    assert.equal((await rowsOf(dir, "fact_identity_breach"))[0].username, "alex@example.com");
+    assert.ok((await rowsOf(dir, "fact_identity_finding")).some((r) => r.subject_name === "Alex Example"));
+    const files = await allFiles(dir);
+    assert.ok(files.length > TABLES.length);
+    for (const file of files) {
+      const text = await readFile(file, "utf8");
+      for (const marker of ["Vb3W", "Kq7Z", "masked_password", "maskedPassword"]) assert.ok(!text.includes(marker), `${file} holds ${marker}`);
+    }
+    // A column about a password holds a flag (whether one leaked) or a time (when it changed), never text.
+    const passwordColumns = TABLES.flatMap((t) => t.columns.filter((c) => /password/i.test(c.name)).map((c) => [`${t.name}.${c.name}`, c.type]));
+    assert.ok(passwordColumns.length >= 3);
+    for (const [name, type] of passwordColumns) assert.ok(type === "boolean" || type === "datetime", `${name} is ${type}`);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Identity: a tenant without Sophos ITDR costs one call and clears today's identity snapshot and reference tables", async () => {
+  const dir = await scratch();
+  try {
+    await exportOnce(dir);
+    assert.equal((await rowsOf(dir, "fact_identity_snapshot")).length, 4);
+    const sophos = fakeSophos({ overrides: { ExportIdentityProviders: () => ({ data: { identityProviders: [], identityProviderHealthStatuses: [] } }) } });
+    const { summary } = await exportOnce(dir, { sophos, mode: "run" });
+    assert.equal(summary.ok, true);
+    assert.deepEqual(identityOps(sophos).map((r) => r.operation), ["ExportIdentityProviders"]);
+    assert.match(summary.datasets.identity.notes[0], /No Sophos ITDR/);
+    assert.ok(Object.values(summary.datasets.identity.rows).every((n) => n === 0));
+    for (const t of ["dim_identity_provider", "dim_identity_check", "fact_identity_snapshot", "fact_identity_posture_snapshot"]) assert.equal((await rowsOf(dir, t)).length, 0, t);
+    // Findings and breaches keep what earlier runs saw, like cases and alerts.
+    assert.equal((await rowsOf(dir, "fact_identity_finding")).length, 4);
+    assert.equal((await rowsOf(dir, "fact_identity_breach")).length, 2);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Identity: one provider's posture reports failing is a warning, not a failed run", async () => {
+  const dir = await scratch();
+  try {
+    const postures = fixture("identity-postures.json");
+    const sophos = fakeSophos({
+      overrides: {
+        ExportIdentityPostures: (r) => (r.variables.provider === "1d000000-0000-4000-8000-000000000002" ? { errors: [{ message: "report service unavailable" }], data: null } : postures[r.variables.provider]),
+      },
+    });
+    const { summary } = await exportOnce(dir, { sophos });
+    assert.equal(summary.ok, true);
+    assert.ok(summary.warnings.some((w) => /posture reports for identity provider 1d000000-0000-4000-8000-000000000002/.test(w)));
+    const reports = await rowsOf(dir, "fact_identity_posture_snapshot");
+    assert.deepEqual([...new Set(reports.map((r) => r.provider_id))], ["1d000000-0000-4000-8000-000000000001"]);
+    assert.equal((await rowsOf(dir, "fact_identity_snapshot")).length, 4);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Identity: a run reads the risk score from 30 days back, a backfill for --days, and a run after a gap from the last read", async () => {
+  const dir = await scratch();
+  try {
+    const riskCall = (sophos) => sophos.requests.find((r) => r.operation === "ExportIdentityRisk").variables.timeRange;
+    const { sophos: backfill } = await exportOnce(dir, { days: 90 });
+    assert.equal(riskCall(backfill).timeRange.start, "2026-08-22T14:00:00.000Z", "local midnight of 23/08 in Sydney, 90 days back");
+    assert.equal(riskCall(backfill).windowUnit, "DAY");
+    const { sophos: run } = await exportOnce(dir, { mode: "run" });
+    assert.equal(riskCall(run).timeRange.start, "2026-10-21T13:00:00.000Z", "30 days back");
+    const { sophos: later } = await exportOnce(dir, { mode: "run", now: new Date("2027-01-10T08:00:00Z") });
+    assert.equal(riskCall(later).timeRange.start, "2026-11-20T13:00:00.000Z", "from the day of the last read, 21/11 in Sydney");
+    // Days read again are replaced; earlier days stay.
+    const days = (await rowsOf(dir, "fact_identity_risk_daily")).map((r) => r.local_date);
+    assert.deepEqual(days, ["2026-11-19", "2026-11-20", "2026-11-21"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

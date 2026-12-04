@@ -5,7 +5,7 @@
 
 import { access, constants, mkdir } from "node:fs/promises";
 import type { ExportConfig } from "./config.js";
-import { AI_ACTIVITIES, AI_DEFENSE_OVERVIEW, CASES_PAGE, DETECTION_COUNT } from "./sophos/documents.js";
+import { AI_ACTIVITIES, AI_DEFENSE_OVERVIEW, CASES_PAGE, DETECTION_COUNT, IDENTITIES, IDENTITY_BREACHES, IDENTITY_FINDINGS, IDENTITY_PROVIDERS } from "./sophos/documents.js";
 import { isForbidden, isNotOnFusion, SophosSession } from "./sophos/session.js";
 import { SharePointSink, type SharePointConfig } from "./sinks/sharepoint.js";
 import { hasSecOpsLicense, parseLicenses } from "./vendor/sophos-core/index.js";
@@ -13,6 +13,7 @@ import { ALERT_PAGE_SIZE } from "./datasets/alerts.js";
 import { ENDPOINT_PAGE_SIZE } from "./datasets/endpoints.js";
 import { CASES_PAGE_SIZE } from "./datasets/cases.js";
 import { AI_ACTIVITY_PAGE_SIZE, AI_INVENTORY_PAGE_SIZE } from "./datasets/ai-defense.js";
+import { BREACH_PAGE_SIZE, IDENTITY_PAGE_SIZE } from "./datasets/identity.js";
 
 export interface Check {
   name: string;
@@ -139,6 +140,31 @@ export async function runDoctor(options: {
         return `license ${data.secureAITenantSettings?.licenseState ?? "not recorded"}; ${perDay} activities in the last 24 hours; ${apps} apps and ${users} users in the last ${config.aiDefense.inventoryDays} days. A backfill reads ${config.aiDefense.backfillDays} days at ${AI_ACTIVITY_PAGE_SIZE} activities a call`;
       } catch (error) {
         if (isNotOnFusion(error)) return "not on Sophos Fusion, so no AI Defense data";
+        throw error;
+      }
+    });
+  }
+
+  if (config.datasets.includes("identity")) {
+    await attempt("Identity (Sophos ITDR)", async () => {
+      try {
+        const { data } = await session!.graphql<{ identityProviders: Array<{ id: string }> }>(IDENTITY_PROVIDERS);
+        const providers = data.identityProviders.length;
+        if (!providers) {
+          estimate.identity = 1;
+          return "no Sophos ITDR on this tenant (no identity provider); the identity tables stay empty";
+        }
+        const { data: ids } = await session!.graphql<{ identities: { total: number } }>(IDENTITIES, { input: { offset: { offset: 0, limit: 1 } } });
+        const { data: found } = await session!.graphql<{ findings: { total: number } }>(IDENTITY_FINDINGS, { paging: { limit: 1, offset: 0 } });
+        const { data: leaked } = await session!.graphql<{ breaches: { total: number } }>(IDENTITY_BREACHES, { paging: { limit: 1, offset: 0 } });
+        const identities = Number(ids.identities.total) || 0;
+        const findings = Number(found.findings.total) || 0;
+        const breaches = Number(leaked.breaches.total) || 0;
+        const pages = (n: number, size: number) => Math.max(1, Math.ceil(n / size));
+        estimate.identity = 1 + providers + pages(identities, IDENTITY_PAGE_SIZE) + pages(findings, IDENTITY_PAGE_SIZE) + 1 + 1 + pages(breaches, BREACH_PAGE_SIZE);
+        return `${providers} identity provider${providers === 1 ? "" : "s"}, ${identities} identities, ${findings} findings and ${breaches} breach records`;
+      } catch (error) {
+        if (isNotOnFusion(error)) return "not on Sophos Fusion, so no identity data";
         throw error;
       }
     });

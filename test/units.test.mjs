@@ -58,6 +58,7 @@ test("config: defaults, limits, and no secrets in the file", () => {
   assert.throws(() => buildConfig({ detections: { trailingDays: 30, retentionDays: 7 } }), ConfigError);
   assert.deepEqual(c.aiDefense, { trailingDays: 3, retentionDays: 90, backfillDays: 30, inventoryDays: 30 });
   assert.ok(c.datasets.includes("aiDefense"));
+  assert.ok(c.datasets.includes("identity"));
   assert.equal(buildConfig({ aiDefense: { inventoryDays: 7 } }).aiDefense.inventoryDays, 7);
   assert.throws(() => buildConfig({ aiDefense: { inventoryDays: 91 } }), /aiDefense.inventoryDays/);
   assert.throws(() => buildConfig({ aiDefense: { backfillDays: 120 } }), /aiDefense.retentionDays/);

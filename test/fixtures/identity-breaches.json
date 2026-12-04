@@ -1,0 +1,56 @@
+{
+  "data": {
+    "breaches": {
+      "total": 2,
+      "breaches": [
+        {
+          "thirdpartyId": "0000000000000000000000000000000000000000000000000000000000ba0001",
+          "source": {
+            "id": "5e0000000000000000000001",
+            "source": "EXAMPLE_FEED",
+            "title": "Example combolist",
+            "description": "A synthetic breach of an example site, with plain text passwords.",
+            "breachDate": "2026-07-20T00:00:00Z",
+            "leakedDate": "2026-07-20T00:00:00Z"
+          },
+          "domain": "example.com",
+          "username": "alex@example.com",
+          "isActive": true,
+          "plaintextPassword": true,
+          "hashPassword": false,
+          "publishDate": "2026-08-01T09:00:00.123456Z",
+          "updatedAt": "2026-08-01T09:00:00.123456Z",
+          "inactiveAt": null,
+          "identity": {
+            "externalId": "1e000000-0000-4000-8000-000000000003",
+            "provider": {
+              "id": "1d000000-0000-4000-8000-000000000002"
+            }
+          },
+          "maskedPassword": "***Vb3W"
+        },
+        {
+          "thirdpartyId": "0000000000000000000000000000000000000000000000000000000000ba0002",
+          "source": {
+            "id": "5e0000000000000000000002",
+            "source": "EXAMPLE_FEED",
+            "title": "Example forum",
+            "description": "An example forum leak, with hashed passwords.",
+            "breachDate": null,
+            "leakedDate": "2026-09-02T00:00:00Z"
+          },
+          "domain": "example.com",
+          "username": "former.staff@example.com",
+          "isActive": false,
+          "plaintextPassword": false,
+          "hashPassword": true,
+          "publishDate": "2026-09-05T03:00:00Z",
+          "updatedAt": "2026-10-01T00:00:00Z",
+          "inactiveAt": "2026-10-01T00:00:00Z",
+          "identity": null,
+          "maskedPassword": "***Vb3W"
+        }
+      ]
+    }
+  }
+}

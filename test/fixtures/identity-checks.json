@@ -1,0 +1,101 @@
+{
+  "data": {
+    "checks": {
+      "total": 5,
+      "checks": [
+        {
+          "id": "1c000000-0000-4000-8000-000000000001",
+          "title": "Leaked credentials found for a user",
+          "category": "CREDENTIAL_LEAK",
+          "providerType": "TAEGIS",
+          "severity": 0.6,
+          "severityLabel": "HIGH",
+          "tags": [],
+          "enabled": true,
+          "ignored": false,
+          "autoResolutionDisabled": false,
+          "version": "v1.0.0",
+          "published": "2026-05-01T00:00:00.123456Z",
+          "lastModified": "2026-11-15T00:00:00.123456Z",
+          "description": "Finds user credentials in third-party breach data.",
+          "risk": "An attacker can sign in with a leaked password, or try it on other services.",
+          "remediation": "Reset the user's password.\nThen revoke the user's sessions, and check sign-ins since the leak."
+        },
+        {
+          "id": "1c000000-0000-4000-8000-000000000002",
+          "title": "Security defaults are off and no Conditional Access policy requires MFA",
+          "category": "CONFIGURATION",
+          "providerType": "ENTRA",
+          "severity": 0.8,
+          "severityLabel": "CRITICAL",
+          "tags": [
+            "COMMUNITY:EXAMPLE:1001"
+          ],
+          "enabled": true,
+          "ignored": false,
+          "autoResolutionDisabled": false,
+          "version": "v1.0.0",
+          "published": "2026-05-01T00:00:00.123456Z",
+          "lastModified": "2026-11-15T00:00:00.123456Z",
+          "description": "Checks that multifactor authentication is required.",
+          "risk": null,
+          "remediation": "Turn on security defaults, or require MFA with Conditional Access."
+        },
+        {
+          "id": "1c000000-0000-4000-8000-000000000003",
+          "title": "Application with high privilege permissions",
+          "category": "PRIVILEGE_ESCALATION",
+          "providerType": "ENTRA",
+          "severity": 0.4,
+          "severityLabel": "MEDIUM",
+          "tags": [],
+          "enabled": true,
+          "ignored": false,
+          "autoResolutionDisabled": false,
+          "version": "v1.0.0",
+          "published": "2026-05-01T00:00:00.123456Z",
+          "lastModified": "2026-11-15T00:00:00.123456Z",
+          "description": "Finds applications granted directory write permissions.",
+          "risk": null,
+          "remediation": "Remove permissions the application does not need."
+        },
+        {
+          "id": "1c000000-0000-4000-8000-000000000004",
+          "title": "Account can be delegated, though privileged",
+          "category": "PRIVILEGE_ESCALATION",
+          "providerType": "ONPREM_AD",
+          "severity": 0.6,
+          "severityLabel": "HIGH",
+          "tags": [],
+          "enabled": true,
+          "ignored": false,
+          "autoResolutionDisabled": true,
+          "version": "v1.0.0",
+          "published": "2026-05-01T00:00:00.123456Z",
+          "lastModified": "2026-11-15T00:00:00.123456Z",
+          "description": "Finds privileged accounts not marked sensitive.",
+          "risk": null,
+          "remediation": "Mark the account as sensitive and cannot be delegated."
+        },
+        {
+          "id": "1c000000-0000-4000-8000-000000000005",
+          "title": "Guest users can invite other guests",
+          "category": "CONFIGURATION",
+          "providerType": "ENTRA",
+          "severity": 0.2,
+          "severityLabel": "LOW",
+          "tags": [],
+          "enabled": true,
+          "ignored": true,
+          "autoResolutionDisabled": false,
+          "version": "v1.0.0",
+          "published": "2026-05-01T00:00:00.123456Z",
+          "lastModified": "2026-11-15T00:00:00.123456Z",
+          "description": "Checks the guest invitation setting.",
+          "risk": null,
+          "remediation": "Limit who can invite guests."
+        }
+      ]
+    }
+  }
+}

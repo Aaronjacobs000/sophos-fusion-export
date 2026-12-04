@@ -1,0 +1,151 @@
+{
+  "data": {
+    "findings": {
+      "total": 4,
+      "findings": [
+        {
+          "id": "1f000000-0000-4000-8000-000000000001",
+          "status": "OPEN",
+          "severity": 0.800000011920929,
+          "severityLabel": "CRITICAL",
+          "confidenceScore": 1,
+          "isNew": false,
+          "check": {
+            "id": "1c000000-0000-4000-8000-000000000001",
+            "title": "Leaked credentials found for a user",
+            "category": "CREDENTIAL_LEAK",
+            "providerType": "TAEGIS"
+          },
+          "source": {
+            "type": "IDENTITY_PROVIDER",
+            "id": "1d000000-0000-4000-8000-000000000001"
+          },
+          "primaryReference": {
+            "type": "#microsoft.ad.user",
+            "id": "1e000000-0000-4000-8000-000000000003",
+            "derivedType": "USER",
+            "displayName": "Alex Example"
+          },
+          "otherReferences": [
+            {
+              "id": "5e0000000000000000000001",
+              "derivedType": "IDENTITY_BREACH"
+            }
+          ],
+          "firstSeen": "2026-08-01T10:00:00.123456Z",
+          "lastSeen": "2026-11-20T18:00:03.123456Z",
+          "lastModified": "2026-08-01T10:00:05.123456Z",
+          "closedAt": null,
+          "statusComments": null,
+          "caseIDs": [],
+          "detectionIDs": [
+            "alert://priv:identityfinding:100001:1785400000000:1f000000-0000-4000-8000-000000000001"
+          ],
+          "checkVersion": "v1.0.0",
+          "result": "{\"match\": {\"username\": \"alex@example.com\", \"masked_password\": \"***Kq7Z\", \"source\": \"5e0000000000000000000001\"}}"
+        },
+        {
+          "id": "1f000000-0000-4000-8000-000000000002",
+          "status": "RESOLVED",
+          "severity": 0.8,
+          "severityLabel": "CRITICAL",
+          "confidenceScore": 1,
+          "isNew": false,
+          "check": {
+            "id": "1c000000-0000-4000-8000-000000000002",
+            "title": "Security defaults are off and no Conditional Access policy requires MFA",
+            "category": "CONFIGURATION",
+            "providerType": "ENTRA"
+          },
+          "source": {
+            "type": "IDENTITY_PROVIDER",
+            "id": "1d000000-0000-4000-8000-000000000001"
+          },
+          "primaryReference": {
+            "type": "microsoft.graph.tenant",
+            "id": "1a000000-0000-4000-8000-000000000001",
+            "derivedType": "TENANT",
+            "displayName": "Example Corp"
+          },
+          "otherReferences": [],
+          "firstSeen": "2026-06-01T04:00:00.123456Z",
+          "lastSeen": "2026-11-03T04:00:00.123456Z",
+          "lastModified": "2026-11-10T02:00:00Z",
+          "closedAt": "2026-11-10T02:00:00Z",
+          "statusComments": null,
+          "caseIDs": [],
+          "detectionIDs": [],
+          "checkVersion": "v1.0.0"
+        },
+        {
+          "id": "1f000000-0000-4000-8000-000000000003",
+          "status": "DISMISSED",
+          "severity": 0.4,
+          "severityLabel": "MEDIUM",
+          "confidenceScore": 1,
+          "isNew": false,
+          "check": {
+            "id": "1c000000-0000-4000-8000-000000000003",
+            "title": "Application with high privilege permissions",
+            "category": "PRIVILEGE_ESCALATION",
+            "providerType": "ENTRA"
+          },
+          "source": {
+            "type": "IDENTITY_PROVIDER",
+            "id": "1d000000-0000-4000-8000-000000000001"
+          },
+          "primaryReference": {
+            "type": "microsoft.graph.servicePrincipal",
+            "id": "1b000000-0000-4000-8000-000000000001",
+            "derivedType": "APP",
+            "displayName": "Example Sync App"
+          },
+          "otherReferences": [],
+          "firstSeen": "2026-08-01T10:00:00.123456Z",
+          "lastSeen": "2026-11-20T18:00:03.123456Z",
+          "lastModified": "2026-11-03T05:00:00.123456Z",
+          "closedAt": null,
+          "statusComments": "Accepted risk, reviewed by Alex",
+          "caseIDs": [
+            "1a000000-0000-4000-8000-0000000000c1"
+          ],
+          "detectionIDs": [],
+          "checkVersion": "v1.0.0"
+        },
+        {
+          "id": "1f000000-0000-4000-8000-000000000004",
+          "status": "OPEN",
+          "severity": 0.6,
+          "severityLabel": "HIGH",
+          "confidenceScore": 1,
+          "isNew": true,
+          "check": {
+            "id": "1c000000-0000-4000-8000-000000000004",
+            "title": "Account can be delegated, though privileged",
+            "category": "PRIVILEGE_ESCALATION",
+            "providerType": "ONPREM_AD"
+          },
+          "source": {
+            "type": "IDENTITY_PROVIDER",
+            "id": "1d000000-0000-4000-8000-000000000002"
+          },
+          "primaryReference": {
+            "type": "#microsoft.ad.user",
+            "id": "1e000000-0000-4000-8000-000000000004",
+            "derivedType": "USER",
+            "displayName": "svc-backup"
+          },
+          "otherReferences": [],
+          "firstSeen": "2026-11-19T22:10:00Z",
+          "lastSeen": "2026-11-20T15:00:01Z",
+          "lastModified": "2026-11-19T22:10:00Z",
+          "closedAt": null,
+          "statusComments": null,
+          "caseIDs": [],
+          "detectionIDs": [],
+          "checkVersion": "v1.0.0"
+        }
+      ]
+    }
+  }
+}

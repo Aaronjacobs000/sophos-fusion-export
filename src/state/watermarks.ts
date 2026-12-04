@@ -16,6 +16,8 @@ export interface TenantWatermarks {
   aiActivitiesReadTo?: string;
   /** Earliest local date an AI Defense backfill covered. */
   aiBackfilledFrom?: string;
+  /** When the identity risk score was last read. The next run reads from no later than this day. */
+  identityRiskReadTo?: string;
   lastRunAt?: string;
   lastMode?: "run" | "backfill";
 }

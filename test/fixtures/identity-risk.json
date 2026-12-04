@@ -1,0 +1,36 @@
+{
+  "data": {
+    "findingOverallRiskOverTime": {
+      "entries": [
+        {
+          "intervalStart": "2026-11-21T05:00:00.123456Z",
+          "intervalEnd": "2026-11-21T05:00:00.123456Z",
+          "risk": 0.5712345678901234,
+          "label": "HIGH",
+          "findingCount": 2
+        },
+        {
+          "intervalStart": "2026-11-20T09:00:00Z",
+          "intervalEnd": "2026-11-20T09:00:00Z",
+          "risk": 0.61,
+          "label": "HIGH",
+          "findingCount": 3
+        },
+        {
+          "intervalStart": "2026-11-20T05:00:00.123456Z",
+          "intervalEnd": "2026-11-20T05:00:00.123456Z",
+          "risk": 0.6123456789012345,
+          "label": "HIGH",
+          "findingCount": 3
+        },
+        {
+          "intervalStart": "2026-11-19T05:00:00.123456Z",
+          "intervalEnd": "2026-11-19T05:00:00.123456Z",
+          "risk": 0.81,
+          "label": "CRITICAL",
+          "findingCount": 4
+        }
+      ]
+    }
+  }
+}
