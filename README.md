@@ -2,7 +2,7 @@
 
 > **Unofficial project, not from Sophos.** This is a personal project by an individual. It is not an official Sophos product and it is not built, endorsed, supported, or warranted by Sophos. It calls the documented Sophos APIs with a credential you supply. Use it at your own risk, and raise problems as issues on this repository rather than with Sophos support.
 
-The exporter reads one Sophos Fusion tenant through the documented Sophos APIs and writes a star schema of CSV files: cases, detections with MITRE ATT&CK, endpoint health, the Account Health Check, licenses, product alerts and Sophos AI Defense. Power BI, Grafana, Excel and most other BI tools can read the files. It only reads from Sophos. It sends no telemetry and there is no hosted service.
+The exporter reads one Sophos Fusion tenant through the documented Sophos APIs and writes a star schema of CSV files: cases, detections with MITRE ATT&CK, endpoint health, the Account Health Check, licenses, product alerts, Sophos AI Defense and Sophos Identity Threat Detection and Response (ITDR). Power BI, Grafana, Excel and most other BI tools can read the files. It only reads from Sophos. It sends no telemetry and there is no hosted service.
 
 The repository also holds report templates for Power BI and Grafana, and a second, simpler way into Power BI that calls the Sophos APIs from Power Query. Read [the two paths](#two-paths-into-power-bi) before you pick one.
 
@@ -70,8 +70,9 @@ Only operations Sophos documents on [developer.sophos.com](https://developer.sop
 | Endpoint health | Endpoint API, `GET /endpoint/v1/endpoints`; Account Health Check, `GET /account-health-check/v1/health-check` | `fact_endpoint_snapshot`, `fact_health_check_snapshot` |
 | Product alerts | Common API, `GET /common/v1/alerts` | `fact_alert` |
 | Sophos AI Defense | AI Defense Activity GraphQL v1 (`secureAITenantSettings`, `inventorySummary`, `activities`, `appInventory`, `userInventory`) and AI Defense Policy GraphQL v1 (`appSanctioning`, `policies`) | `fact_ai_defense_snapshot`, `fact_ai_activity`, `fact_ai_activity_daily`, `dim_ai_app`, `fact_ai_app_snapshot`, `fact_ai_user_snapshot`, `dim_ai_policy` |
+| Sophos ITDR | Identity GraphQL v1 (`identityProviders`, `identityProviderHealthStatuses`, `identities`), Identity Findings GraphQL v1 (`findings`, `checks`, `findingOverallRiskOverTime`), Identity Posture GraphQL v1 (`identityPostures`, `lastRanReportTime`) and Dark Web Intelligence GraphQL v1 (`breaches`) | `dim_identity_provider`, `fact_identity_snapshot`, `fact_identity_finding`, `dim_identity_check`, `fact_identity_risk_daily`, `fact_identity_breach`, `fact_identity_posture_snapshot` |
 
-Ingestion volume, data source health, ITDR, Exposure Management and playbook runs are left out until Sophos documents them.
+Sophos ITDR comes from the identity APIs Sophos documented on 03/12/2026: identity providers and their health, a daily snapshot of every identity (risk score, MFA, admin, guest, compromised and VIP), findings in every status, the posture checks with their finding counts, the tenant's daily identity risk score, leaked credential records, and each posture report's status. The Identity Posture API gives a report's status and last run, not its results; the results are the findings. No part of a leaked password is exported. Ingestion volume, data source health, Exposure Management and playbook runs are left out until Sophos documents them.
 
 ## Install
 
@@ -124,7 +125,7 @@ Copy `fusion-export.config.example.json` and edit it. Every field is optional ex
 | `aiDefense.backfillDays` | 30 | Most days of AI Defense activity a backfill reads. Sophos serves 100 activities a call. |
 | `aiDefense.retentionDays` | 90 | AI Defense activity older than this is pruned. The daily counts stay. |
 | `aiDefense.inventoryDays` | 30 | Window the AI application and user inventories and Sophos's AI Defense totals cover, ending at the run. |
-| `datasets` | all | Any of `licenses`, `cases`, `detections`, `endpoints`, `alerts`, `aiDefense`. |
+| `datasets` | all | Any of `licenses`, `cases`, `detections`, `endpoints`, `alerts`, `aiDefense`, `identity`. |
 | `sharepoint` | none | See [Upload to SharePoint or OneDrive](#upload-to-sharepoint-or-onedrive). `sharepoint.auth` is `clientSecret` (the default) or `managedIdentity` for [Azure](#run-it-in-azure-no-machine). |
 
 The exporter refuses a config file that holds anything that looks like a secret. Credentials go in the environment or an env file. In a container, the same JSON can go in the `FUSION_EXPORT_CONFIG_JSON` environment variable in place of `--config`.
@@ -139,11 +140,11 @@ node dist/cli.js schema   > data-dictionary.md
 ```
 
 - `doctor` checks the credential, each API, the output folder and SharePoint, and estimates the calls a daily run makes. It uses about a dozen calls.
-- `backfill` is the first load: every case, detections for `--days`, AI Defense activity for `--days` or `aiDefense.backfillDays`, whichever is shorter, and today's snapshots.
+- `backfill` is the first load: every case, detections for `--days`, AI Defense activity for `--days` or `aiDefense.backfillDays`, whichever is shorter, the identity risk score for `--days`, and today's snapshots.
 - `run` is the incremental load: cases changed since the last run, the last 7 days of detections, and today's snapshots. Rerunning is safe; the same data gives the same files.
 - `schema` prints the data dictionary, or `_schema.json` with `--json`.
 
-Each run appends a line to `_state/runs.jsonl` with the call count by operation, the busiest minute, any rate limiting and the rows per table. A 90 day backfill of a tenant with 100,000 detections took 54 calls and under 4 minutes; a daily run of the same tenant takes 9 calls. AI Defense activity is slower to read: a 30 day backfill of 23,000 activities took 237 calls and under 4 minutes.
+Each run appends a line to `_state/runs.jsonl` with the call count by operation, the busiest minute, any rate limiting and the rows per table. A 90 day backfill of a tenant with 100,000 detections took 54 calls and under 4 minutes; a daily run of the same tenant takes 9 calls. AI Defense activity is slower to read: a 30 day backfill of 23,000 activities took 237 calls and under 4 minutes. Sophos ITDR takes one call on a tenant without it, and 8 on a test tenant with 2 identity providers, 82 identities and 190 findings.
 
 ## Schedule
 
@@ -280,19 +281,20 @@ The endpoint, license and health check panels show one snapshot, picked at the t
 
 The full data dictionary is in [docs/data-dictionary.md](docs/data-dictionary.md), generated from the schema; `_schema.json` in the output folder has the same information for tools.
 
-- Facts: `fact_case`, `fact_detection`, `fact_detection_daily`, `fact_technique_daily`, `fact_sensor_daily`, `fact_endpoint_snapshot`, `fact_health_check_snapshot`, `fact_license`, `fact_alert`, `fact_ai_defense_snapshot`, `fact_ai_activity`, `fact_ai_activity_daily`, `fact_ai_app_snapshot`, `fact_ai_user_snapshot`. Dimensions: `dim_tenant`, `dim_case_type`, `dim_case_status`, `dim_case_verdict`, `dim_detector`, `dim_mitre_technique`, `dim_sensor_type`, `dim_ai_app`, `dim_ai_policy`. Bridges: `bridge_detection_technique`, `bridge_detection_sensor`, `bridge_detection_entity`.
+- Facts: `fact_case`, `fact_detection`, `fact_detection_daily`, `fact_technique_daily`, `fact_sensor_daily`, `fact_endpoint_snapshot`, `fact_health_check_snapshot`, `fact_license`, `fact_alert`, `fact_ai_defense_snapshot`, `fact_ai_activity`, `fact_ai_activity_daily`, `fact_ai_app_snapshot`, `fact_ai_user_snapshot`, `fact_identity_snapshot`, `fact_identity_finding`, `fact_identity_risk_daily`, `fact_identity_breach`, `fact_identity_posture_snapshot`. Dimensions: `dim_tenant`, `dim_case_type`, `dim_case_status`, `dim_case_verdict`, `dim_detector`, `dim_mitre_technique`, `dim_sensor_type`, `dim_ai_app`, `dim_ai_policy`, `dim_identity_provider`, `dim_identity_check`. Bridges: `bridge_detection_technique`, `bridge_detection_sensor`, `bridge_detection_entity`.
 - Every row starts with `tenant_id`, the Sophos Central tenant ID. Keys are Sophos IDs paired with `tenant_id`.
 - Timestamps are UTC ISO 8601 with `Z`. `*_local_date` columns are dates in `reportTimezone`, and `*_date_key` the same date as a number (YYYYMMDD).
-- Load modes: cases, alerts and AI applications are upserted on their ID; detections and AI Defense activity are replaced inside the window each run reads; endpoints, licenses, health check scores and the AI Defense inventories are daily snapshots; reference lists, AI Defense policies among them, are replaced each run.
+- Load modes: cases, alerts, AI applications, identity findings and breach records are upserted on their ID; detections, AI Defense activity and the identity risk score are replaced inside the window each run reads; endpoints, licenses, health check scores, the AI Defense inventories, identities and identity posture reports are daily snapshots; reference lists, AI Defense policies, identity providers and posture checks among them, are replaced each run.
 - AI Defense sanctioning status (APPROVED, WARNED, BLOCKED or NOT_COVERED) is what the tenant's policies give each application at the run.
+- Identity findings and breach records name an identity by its `external_id`, the provider's object ID, which joins to `fact_identity_snapshot`. A credential leak finding names its breach source in `breach_source_ids`, which joins to `fact_identity_breach.source_id`.
 - Severity bands for detections: Critical 0.8 and up, High 0.6, Medium 0.4, Low 0.2, otherwise Info.
 - Case response time is created to closed. Sophos sends no acknowledged or first response time.
 
 ## Personal data
 
-Off by default. With it off, these columns are written empty and `bridge_detection_entity` holds only its header: case titles and close reasons, detection descriptions, endpoint hostnames, IP addresses and associated users, alert descriptions, and AI Defense user names, device names and Sophos's actor IDs (a user SID, an ID made from the user's name, or an IP address). Turning the switch off later also empties what earlier runs wrote. IDs (case, detection, endpoint, assignee) are always exported. AI Defense rows always carry `user_key`, a SHA-256 hash of the tenant and the actor ID, so activity joins to users without naming them. It is pseudonymous: someone holding a list of candidate IDs can test them against it.
+Off by default. With it off, these columns are written empty and `bridge_detection_entity` holds only its header: case titles and close reasons, detection descriptions, endpoint hostnames, IP addresses and associated users, alert descriptions, AI Defense user names, device names and Sophos's actor IDs (a user SID, an ID made from the user's name, or an IP address), identity names, user names, emails and job titles, the names of identity finding subjects, comments left on dismissed findings, and leaked user names. Turning the switch off later also empties what earlier runs wrote. IDs (case, detection, endpoint, assignee, an identity's `external_id`) are always exported. AI Defense rows always carry `user_key`, a SHA-256 hash of the tenant and the actor ID, so activity joins to users without naming them. It is pseudonymous: someone holding a list of candidate IDs can test them against it.
 
-Turn it on with `"personalData": true` or `--personal-data` only where the files are protected to the same standard as the Sophos console. In SharePoint, apply a sensitivity label to the library. Case comments, key findings and playbook data are never exported.
+Turn it on with `"personalData": true` or `--personal-data` only where the files are protected to the same standard as the Sophos console. In SharePoint, apply a sensitivity label to the library. Case comments, key findings and playbook data are never exported. Nor is any part of a leaked password, masked or not, whatever the switch: the exporter never asks Sophos for it, and a test checks every file a run writes. `fact_identity_breach` says only whether a leak held a password or a hash.
 
 ## Security
 
@@ -311,6 +313,9 @@ Turn it on with `"personalData": true` or `--personal-data` only where the files
 - Endpoint health, licenses and health check scores are snapshots from the exporter's runs. There is no history before the first run.
 - Product alerts leave the Common API once acknowledged. The table keeps every alert the exporter has seen.
 - Sophos serves AI Defense activity 100 to a call, so a backfill reads 30 days by default. The application inventory leaves out training policy, compliance and category fields: the live API refused them on 07/11/2026 although the published schema lists them.
+- The Sophos ITDR tables are in the CSV export only. The Power BI report and the Grafana dashboards don't show them yet.
+- Sophos serves an identity's own risk history one identity per call, so the exporter doesn't read it. Each identity's score is in its daily snapshot from the first run on, and `fact_identity_risk_daily` holds the tenant's score for the days a backfill read, as far back as Sophos keeps it.
+- The identity provider's license fields are documented but the live API refused them on 05/12/2026, so `dim_identity_provider` has none.
 - The Sophos Fusion GraphQL host may move to a Fusion-branded name; the exporter will need an update when it does.
 
 ## Development

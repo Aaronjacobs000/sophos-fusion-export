@@ -7,6 +7,8 @@
 - `npm run check:pbit` exits 3 when a template's parameter holds a value, in the model or in unapplied Power Query edits, so a client secret or client id typed in before an export can't ship. It names the parameter and never prints the value.
 - `npm run check:pbit` exits 3 when a template still carries the `SecurityBindings` part Desktop adds on export, or a `[Content_Types].xml` line naming it, so a re-export that skipped the README's strip step can't ship. It names what it found and never prints the part.
 
+- Sophos ITDR, from the identity GraphQL APIs Sophos documented on 03/12/2026 (Identity, Identity Findings, Identity Posture and Dark Web Intelligence): identity providers with their health, a daily identity snapshot, findings, the posture checks, the daily identity risk score, leaked credential records and posture report status, in seven new tables (schema 1.2). The posture API gives report status only, so the check results are the findings. Names, emails, job titles and leaked user names are personal columns. No part of a leaked password is exported, and a test checks every file a run writes for it. A tenant without ITDR costs one call. The Power BI and Grafana templates don't show the new tables yet.
+
 ## 0.1.0 (22/11/2026)
 
 First release.
