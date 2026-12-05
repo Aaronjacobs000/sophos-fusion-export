@@ -19,7 +19,7 @@ param location string = resourceGroup().location
 param namePrefix string = 'fusion-export'
 
 @description('Container image. The default is the public image built from the GitHub repository. For your own build, use <registry>.azurecr.io/sophos-fusion-export:<tag> and set registryName.')
-param image string = 'ghcr.io/aaronjacobs000/sophos-fusion-export:0.1.0'
+param image string = 'ghcr.io/aaronjacobs000/sophos-fusion-export:0.2.0'
 
 @description('Optional. An Azure Container Registry in this resource group to pull the image from with the managed identity. Leave empty for a public image.')
 param registryName string = ''

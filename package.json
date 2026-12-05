@@ -1,6 +1,6 @@
 {
   "name": "sophos-fusion-export",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Unofficial Sophos Fusion Data Exporter: reads the documented Sophos APIs and writes a star schema of CSV files for Power BI, Grafana, Excel and other BI tools.",
   "type": "module",
   "private": true,

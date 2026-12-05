@@ -84,9 +84,9 @@ If you'd rather run an image you built, build it into an Azure Container Registr
 ```sh
 git clone https://github.com/Aaronjacobs000/sophos-fusion-export.git && cd sophos-fusion-export
 az acr create --resource-group fusion-export --name contosofusionacr --sku Basic
-az acr build --registry contosofusionacr --image sophos-fusion-export:0.1.0 .
+az acr build --registry contosofusionacr --image sophos-fusion-export:0.2.0 .
 az deployment group create --resource-group fusion-export --name fusion-export --template-file deploy/azure/azuredeploy.json \
-  --parameters image=contosofusionacr.azurecr.io/sophos-fusion-export:0.1.0 registryName=contosofusionacr \
+  --parameters image=contosofusionacr.azurecr.io/sophos-fusion-export:0.2.0 registryName=contosofusionacr \
     reportTimezone=Australia/Sydney sharePointSiteUrl=https://contoso.sharepoint.com/sites/reporting
 ```
 

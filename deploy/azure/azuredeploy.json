@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "3922860593751513900"
+      "templateHash": "11965670032520250697"
     },
     "description": "Unofficial Sophos Fusion Data Exporter: a scheduled Azure Container Apps job that writes the CSV star schema to an Azure Files share and uploads it to SharePoint for Power BI. Not a Sophos product."
   },
@@ -28,7 +28,7 @@
     },
     "image": {
       "type": "string",
-      "defaultValue": "ghcr.io/aaronjacobs000/sophos-fusion-export:0.1.0",
+      "defaultValue": "ghcr.io/aaronjacobs000/sophos-fusion-export:0.2.0",
       "metadata": {
         "description": "Container image. The default is the public image built from the GitHub repository. For your own build, use <registry>.azurecr.io/sophos-fusion-export:<tag> and set registryName."
       }
